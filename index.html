@@ -8,7 +8,7 @@
 <body>
 <x-dc>
 <helmet>
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -101,7 +101,7 @@ input,textarea,button{font-family:inherit}
           </div>
           <div style="display:flex;gap:8px;align-items:center">
             <button onClick="{{ alertaVer }}" style="height:40px;padding:0 16px;border:0;border-radius:8px;background:#111418;color:#d7fb52;font-size:15px;font-weight:700;cursor:pointer">Ver agora</button>
-            <button onClick="{{ alertaOk }}" title="Dispensar" style="height:40px;width:40px;border:1px solid #c7ef6e;border-radius:8px;background:#fff;color:#0b3558;font-size:16px;cursor:pointer">×</button>
+            <button onClick="{{ alertaOk }}" title="Dispensar" aria-label="Dispensar aviso" style="height:40px;width:40px;border:1px solid #c7ef6e;border-radius:8px;background:#fff;color:#0b3558;font-size:16px;cursor:pointer">×</button>
           </div>
         </div>
       </sc-if>
@@ -463,7 +463,7 @@ input,textarea,button{font-family:inherit}
                 <div style="display:flex;flex-direction:column;gap:3px">
                   <div style="position:relative">
                     <sc-if value="{{ nf.srcOk }}" hint-placeholder-val="{{ false }}"><img src="{{ nf.src }}" alt="" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:8px;display:block"></sc-if>
-                    <button onClick="{{ nf.remover }}" style="position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:12px;cursor:pointer;line-height:1">×</button>
+                    <button onClick="{{ nf.remover }}" aria-label="Remover foto" style="position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:12px;cursor:pointer;line-height:1">×</button>
                   </div>
                 </div>
               </sc-for>
@@ -493,7 +493,7 @@ input,textarea,button{font-family:inherit}
               <div style="display:flex;gap:6px;align-items:center">
                 <input value="{{ vl.v }}" onChange="{{ vl.onChange }}" placeholder="Ex.: R$ 129,90" style="flex:1;min-width:0;height:42px;border:1px solid #d4e0ed;border-radius:10px;padding:0 12px;font-size:14px;outline:none">
                 <sc-if value="{{ vl.podeRemover }}" hint-placeholder-val="{{ false }}">
-                  <button onClick="{{ vl.remover }}" style="width:32px;height:32px;border-radius:8px;border:1px solid #d4e0ed;background:#fff;color:#476788;font-size:16px;cursor:pointer;flex:0 0 auto">×</button>
+                  <button onClick="{{ vl.remover }}" aria-label="Remover valor" style="width:32px;height:32px;border-radius:8px;border:1px solid #d4e0ed;background:#fff;color:#476788;font-size:16px;cursor:pointer;flex:0 0 auto">×</button>
                 </sc-if>
               </div>
             </sc-for>
@@ -544,6 +544,17 @@ input,textarea,button{font-family:inherit}
                 <div style="font-size:12px;color:#476788;text-wrap:pretty">Quem tiver acesso vê o painel, os códigos enviados e pode criar outros acessos.</div>
                 <button onClick="{{ criarUsuario }}" style="height:44px;border:0;border-radius:8px;background:#0b3558;color:#fff;font-size:15px;font-weight:600;cursor:pointer;opacity:{{ criarOpacity }}">Criar acesso</button>
               </div>
+              <div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid #e3ebf4;padding-top:12px">
+                <div style="font-size:14px;font-weight:700">Backup dos dados</div>
+                <div style="font-size:12px;color:#476788;text-wrap:pretty">Exporte um arquivo com todos os produtos (pendentes, recebidos e histórico) para guardar como segurança. Importe esse arquivo depois para restaurar tudo, caso algo dê errado.</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <button onClick="{{ exportarBackup }}" aria-label="Exportar backup dos dados" style="flex:1;min-width:140px;height:40px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:13px;font-weight:700;cursor:pointer">⬇ Exportar backup</button>
+                  <label style="flex:1;min-width:140px;height:40px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center">
+                    ⬆ Importar backup
+                    <input type="file" accept="application/json" onChange="{{ onImportarBackup }}" style="display:none">
+                  </label>
+                </div>
+              </div>
               <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#476788">
                 <span style="width:8px;height:8px;border-radius:50%;background:{{ conexaoCor }}"></span>{{ conexaoTxt }}
               </div>
@@ -573,6 +584,21 @@ input,textarea,button{font-family:inherit}
             </button>
           </sc-for>
         </div>
+
+        <sc-if value="{{ mostraBuscaAdm }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <div style="position:relative;flex:1 1 240px;min-width:0">
+              <input type="search" aria-label="Buscar nesta aba" value="{{ buscaAdm }}" onChange="{{ onBuscaAdm }}" placeholder="🔍 Buscar nesta aba por marca, referência, código ou observação" autocomplete="off" style="width:100%;height:40px;border:1px solid #d4e0ed;border-radius:8px;padding:0 12px;font-size:14px;outline:none;background:#fff;color:#0b3558">
+            </div>
+            <sc-if value="{{ temBuscaAdm }}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{ limparBuscaAdm }}" style="height:40px;padding:0 14px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:13px;font-weight:700;cursor:pointer">Limpar</button>
+              <span style="font-size:13px;color:#476788">{{ buscaAdmResumo }}</span>
+            </sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{ buscaAdmSemRes }}" hint-placeholder-val="{{ false }}">
+          <div style="padding:24px;text-align:center;color:#476788;font-size:14px;background:#fff;border:1px solid #d4e0ed;border-radius:14px">Nenhum resultado para essa busca nesta aba.</div>
+        </sc-if>
 
         <sc-if value="{{ listaVazia }}" hint-placeholder-val="{{ false }}">
           <div style="padding:56px 16px;text-align:center;color:#476788;font-size:15px;background:#fff;border:1px solid #d4e0ed;border-radius:24px;box-shadow:rgba(71,103,136,.04) 0 4px 5px,rgba(71,103,136,.03) 0 4px 10px,rgba(71,103,136,.05) 0 10px 20px">{{ vazioTxt }}</div>
@@ -736,9 +762,9 @@ input,textarea,button{font-family:inherit}
                           <span style="font-size:19px;font-weight:700;font-family:'JetBrains Mono',monospace">{{ it.codigo }}</span>
                           <span style="font-size:11px;color:#476788;font-weight:600">{{ it.copiarTxt }}</span>
                         </button>
-                        <button onClick="{{ it.editarCod }}" title="Corrigir código" style="width:36px;height:44px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:14px;cursor:pointer">✏️</button>
+                        <button onClick="{{ it.editarCod }}" title="Corrigir código" aria-label="Corrigir código" style="width:36px;height:44px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:14px;cursor:pointer">✏️</button>
                       </sc-if>
-                      <button onClick="{{ it.abrir }}" title="Ver foto e referência" style="width:44px;height:44px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:16px;cursor:pointer">🔍</button>
+                      <button onClick="{{ it.abrir }}" title="Ver foto e referência" aria-label="Ver foto e referência" style="width:44px;height:44px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:16px;cursor:pointer">🔍</button>
                       <button onClick="{{ it.feito }}" style="height:44px;padding:0 14px;border:0;border-radius:8px;background:#0b3558;color:#fff;font-size:13px;font-weight:700;cursor:pointer">Feito</button>
                     </div>
                   </div>
@@ -844,7 +870,7 @@ input,textarea,button{font-family:inherit}
               </sc-for>
             </div>
           </sc-if>
-          <sc-if value="{{ !temFazerResp }}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{ vazioFazerResp }}" hint-placeholder-val="{{ false }}">
             <div style="padding:24px;text-align:center;color:#476788;font-size:14px;background:#fff;border:1px solid #d4e0ed;border-radius:14px">Nenhum código de pendência recebido no momento.</div>
           </sc-if>
         </sc-if>
@@ -871,7 +897,7 @@ input,textarea,button{font-family:inherit}
                             <span style="font-size:16px;font-weight:700;font-family:'JetBrains Mono',monospace">{{ it.codigo }}</span>
                             <span style="font-size:10px;color:#476788;font-weight:600">{{ it.copiarTxt }}</span>
                           </button>
-                          <button onClick="{{ it.abrir }}" title="Ver foto e referência" style="width:38px;height:38px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:15px;cursor:pointer">🔍</button>
+                          <button onClick="{{ it.abrir }}" title="Ver foto e referência" aria-label="Ver foto e referência" style="width:38px;height:38px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:15px;cursor:pointer">🔍</button>
                           <button onClick="{{ it.onEnviadoAtacado }}" style="height:38px;padding:0 14px;border:0;border-radius:8px;background:#059669;color:#fff;font-size:13px;font-weight:700;cursor:pointer">Enviado ao Atacado</button>
                         </div>
                       </div>
@@ -881,7 +907,7 @@ input,textarea,button{font-family:inherit}
               </sc-for>
             </div>
           </sc-if>
-          <sc-if value="{{ !temLembretes }}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{ vazioLembretes }}" hint-placeholder-val="{{ false }}">
             <div style="padding:24px;text-align:center;color:#476788;font-size:14px;background:#fff;border:1px solid #d4e0ed;border-radius:14px">Nenhum lembrete no momento.</div>
           </sc-if>
         </sc-if>
@@ -920,7 +946,7 @@ input,textarea,button{font-family:inherit}
               </sc-for>
             </div>
           </sc-if>
-          <sc-if value="{{ !temFeitosHoje }}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{ vazioFeitosHoje }}" hint-placeholder-val="{{ false }}">
             <div style="padding:24px;text-align:center;color:#476788;font-size:14px;background:#fff;border:1px solid #d4e0ed;border-radius:14px">Nada concluído hoje ainda.</div>
           </sc-if>
         </sc-if>
@@ -1048,7 +1074,7 @@ input,textarea,button{font-family:inherit}
             <span style="font-size:12px;font-weight:700;color:#476788;letter-spacing:0.04em;text-transform:uppercase">{{ modalItem.marca }}</span>
             <span style="font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:800;color:#0b3558">{{ modalItem.ref }}</span>
           </div>
-          <button onClick="{{ fecharModal }}" style="width:36px;height:36px;border:0;border-radius:8px;background:#f0f3f8;color:#0b3558;font-size:18px;cursor:pointer">×</button>
+          <button onClick="{{ fecharModal }}" aria-label="Fechar" style="width:36px;height:36px;border:0;border-radius:8px;background:#f0f3f8;color:#0b3558;font-size:18px;cursor:pointer">×</button>
         </div>
         <div style="font-size:12px;color:#476788;text-align:center;margin-top:-10px">Toque na foto para dar zoom</div>
         <div style="display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:16px;{{ zoomOverflow }}">
@@ -1153,13 +1179,13 @@ input,textarea,button{font-family:inherit}
   </sc-if>
 
   <sc-if value="{{ temToast }}" hint-placeholder-val="{{ false }}">
-    <div style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b3558;color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:700;box-shadow:0 8px 28px rgba(71,103,136,.25);z-index:20;max-width:calc(100vw - 32px)">{{ toast }}</div>
+    <div role="status" aria-live="polite" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0b3558;color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;font-weight:700;box-shadow:0 8px 28px rgba(71,103,136,.25);z-index:20;max-width:calc(100vw - 32px)">{{ toast }}</div>
   </sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;modoInicial&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Escritório&quot;,&quot;Meu painel&quot;],&quot;default&quot;:&quot;Escritório&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;campoObservacao&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;},&quot;somAviso&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
 const KEY = 'codigos-fotos-v1', KEY_FIM = 'codigos-fotos-fim-v1', KEY_VISTO = 'codigos-fotos-esc-visto-v1', KEY_USERS = 'codigos-fotos-usuarios-v1', KEY_SESSAO = 'codigos-fotos-sessao-v1';
-const USUARIOS_PADRAO = [{ u: 'danilolira', h: 'b26de416ecf3ff85', papel: 'admin' }];
+const USUARIOS_PADRAO = [{ u: 'danilolira', h: '204148488336a27e', papel: 'admin' }];
 const esperar = (fn, ms) => new Promise(res => { const t0 = Date.now(); const tick = () => { const v = fn(); if (v) return res(v); if (Date.now() - t0 > ms) return res(null); setTimeout(tick, 100); }; tick(); });
 const limpaUser = u => u.trim().toLowerCase().replace(/\s+/g, '');
 function hashTxt(t) { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (h2 >>> 0).toString(16) + (h1 >>> 0).toString(16); }
@@ -1444,8 +1470,37 @@ class Component extends DCLogic {
     try { const a = new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.15); } catch (e) {}
   }
   showToast(t) { clearTimeout(this.tt); this.setState({ toast: t }); this.tt = setTimeout(() => this.setState({ toast: '' }), 3200); }
+  // toast region has aria-live="polite" in template so screen readers announce it
 
   confirmar(msg, fn, fnNao) { this.setState({ confirmMsg: msg, confirmFn: fn, confirmFnNao: fnNao }); }
+  exportarBackup() {
+    const payload = { versao: 1, exportadoEm: new Date().toISOString(), itens: this.state.itens, fim: this.state.fim || [] };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `backup-codigos-fotos-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    this.showToast('Backup exportado');
+  }
+  onImportarBackup(e) {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data;
+      try { data = JSON.parse(reader.result); } catch (err) { return this.showToast('Arquivo inválido'); }
+      if (!data || !Array.isArray(data.itens)) return this.showToast('Arquivo de backup inválido');
+      this.confirmar(`Restaurar backup com ${data.itens.length} produtos? Isso substitui TODOS os dados atuais.`, () => {
+        this.upd(() => data.itens);
+        this.gravar(KEY_FIM, data.fim || []);
+        this.setState({ fim: data.fim || [] });
+        this.showToast('Backup restaurado');
+      });
+    };
+    reader.readAsText(file);
+  }
   marcarEnviadoSite(i, valor) {
     if (!valor) return this.setItem(i.id, { enviadoSite: false });
     if (i.status === 'feito') { this.setItem(i.id, { enviadoSite: true }); return; }
@@ -1593,6 +1648,10 @@ class Component extends DCLogic {
     const refTxt = n => n === 1 ? '1 referência' : `${n} referências`;
 
     const ehPendenciaFoto = i => i.motivoFoto && i.motivoFoto !== 'Já tenho as fotos';
+    const normBusca = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const buscaAdm = (s.buscasAdm || {})[s.aba] || '';
+    const qAdm = normBusca(buscaAdm.trim());
+    const casaBusca = i => !qAdm || normBusca([i.marca, i.ref, i.codigo, i.obs, i.nota, i.notaPainel, i.motivoFoto].join(' ')).includes(qAdm);
     const aguard = itens.filter(i => (i.status === 'rascunho' || i.status === 'pendente' || i.status === 'naosei') && !ehPendenciaFoto(i));
     const rasc = itens.filter(i => i.status === 'rascunho');
     const receb = itens.filter(i => i.status === 'respondido' && !ehPendenciaFoto(i) && !(i.enviadoSite && !i.enviadoAtacado));
@@ -1614,8 +1673,8 @@ const fotoInfo = i => { const fs = (i.fotos || []).filter(fotoOk); return { temF
     const sel = s.sel || {};
     const setSel = (ids, v) => this.setState(st => { const n = { ...(st.sel || {}) }; ids.forEach(id => { if (v) n[id] = true; else delete n[id]; }); return { sel: n }; });
     const fmrGlobal = s.filtroMotivoRelatorio || '';
-    const aguardView = fmrGlobal ? aguard.filter(i => i.motivoFoto === fmrGlobal) : aguard;
-    const nSel = aguard.filter(i => sel[i.id]).length;
+    const aguardView = (fmrGlobal ? aguard.filter(i => i.motivoFoto === fmrGlobal) : aguard).filter(casaBusca);
+    const nSel = aguardView.filter(i => sel[i.id]).length;
     const gruposAguard = [...new Set(aguardView.map(i => i.marca))].map(m => {
       const l = aguardView.filter(i => i.marca === m);
       const todos = l.every(i => sel[i.id]);
@@ -1655,7 +1714,7 @@ const fotoInfo = i => { const fs = (i.fotos || []).filter(fotoOk); return { temF
       })) };
     });
 
-const recebView = fmrGlobal ? receb.filter(i => i.motivoFoto === fmrGlobal) : receb;
+const recebView = (fmrGlobal ? receb.filter(i => i.motivoFoto === fmrGlobal) : receb).filter(casaBusca);
 const gruposRecebidos = [...new Set(recebView.map(i => i.marca))].map(m => {
       const l = recebView.filter(i => i.marca === m).sort((a, b) => b.respondidoEm - a.respondidoEm);
       return { marca: m, n: l.length, itens: l.map(i => {
@@ -1684,8 +1743,9 @@ const gruposRecebidos = [...new Set(recebView.map(i => i.marca))].map(m => {
         };
       }) };
     });
-    const gruposLembretes = [...new Set(lembretes.map(i => i.marca))].map(m => {
-      const l = lembretes.filter(i => i.marca === m).sort((a, b) => b.respondidoEm - a.respondidoEm);
+    const lembretesView = lembretes.filter(casaBusca);
+    const gruposLembretes = [...new Set(lembretesView.map(i => i.marca))].map(m => {
+      const l = lembretesView.filter(i => i.marca === m).sort((a, b) => b.respondidoEm - a.respondidoEm);
       return { marca: m, n: l.length, itens: l.map(i => {
         const key = 'lb' + i.id;
         return { ...i, ...fotoInfo(i), copiarTxt: s.copiado === key ? 'Copiado ✓' : 'Copiar',
@@ -1826,8 +1886,8 @@ const gruposRecebidos = [...new Set(recebView.map(i => i.marca))].map(m => {
     ];
     const listaLen = { aguardando: aguard.length, recebidos: receb.length, fazer: fazer.length, fazerResp: fazerResp.length, lembretes: lembretes.length, feitosHoje: feitosHoje.length, historico: resp.length }[s.aba];
     const fmr = s.filtroMotivoRelatorio || '';
-    const fazerPendView = fmr ? fazerPend.filter(i => i.motivoFoto === fmr) : fazerPend;
-    const fazerRespView = fmr ? fazerResp.filter(i => i.motivoFoto === fmr) : fazerResp;
+    const fazerPendView = (fmr ? fazerPend.filter(i => i.motivoFoto === fmr) : fazerPend).filter(casaBusca);
+    const fazerRespView = (fmr ? fazerResp.filter(i => i.motivoFoto === fmr) : fazerResp).filter(casaBusca);
     const fazerTodosView = [...fazerPendView, ...fazerRespView];
     const gruposFazer = [...new Set(fazerTodosView.map(i => i.marca))].map(m => {
       const l = fazerTodosView.filter(i => i.marca === m);
@@ -2086,14 +2146,14 @@ const gruposRecebidos = [...new Set(recebView.map(i => i.marca))].map(m => {
       temMaisCatalogo, catalogoRestante, carregarMaisCatalogo, temCatalogo, todosSelCat, toggleTodosCat, selCatTxt, apagarCatOpacity, apagarSelCat,
       filtroMarcaHoje: s.filtroMarcaHoje || '', onFiltroMarcaHoje: e => this.setState({ filtroMarcaHoje: e.target.value }),
       marcasFeitosHoje: [...new Set(feitosHoje.map(i => normMarca(i.marca)))].sort(),
-      feitosHojeView: feitosHoje.filter(i => !s.filtroMarcaHoje || normMarca(i.marca) === s.filtroMarcaHoje).sort((a, b) => b.feitoEm - a.feitoEm).map(i => ({ marca: i.marca, ref: i.ref, codigo: i.codigo, quando: hora(i.feitoEm), ...fotoInfo(i), capaOk: fotoOk(fotoInfo(i).capa),
+      feitosHojeView: feitosHoje.filter(i => (!s.filtroMarcaHoje || normMarca(i.marca) === s.filtroMarcaHoje) && casaBusca(i)).sort((a, b) => b.feitoEm - a.feitoEm).map(i => ({ marca: i.marca, ref: i.ref, codigo: i.codigo, quando: hora(i.feitoEm), ...fotoInfo(i), capaOk: fotoOk(fotoInfo(i).capa),
         excluir: () => this.confirmar(`Apagar ${i.marca} ${i.ref}? Isso remove do histórico também.`, () => this.upd(x => x.filter(y => y.id !== i.id))),
         restaurar: () => this.confirmar(`Restaurar ${i.marca} ${i.ref} para Códigos recebidos? Sai do histórico e de Feitos hoje.`, () => { this.setItem(i.id, { status: 'respondido', feitoEm: null, enviadoSite: false, enviadoAtacado: false, visto: false }); this.showToast('Restaurado para Códigos recebidos'); }) })),
-      temFeitosHoje: feitosHoje.length > 0,
+      temFeitosHoje: feitosHoje.filter(casaBusca).length > 0, vazioFeitosHoje: feitosHoje.length === 0,
       resumoFeitosHoje: `${feitosHoje.length} código${feitosHoje.length === 1 ? '' : 's'} hoje · ${new Date().toLocaleDateString('pt-BR')}`,
-      gerarRelatorioHoje: () => this.imprimirRelatorio(feitosHoje.filter(i => !s.filtroMarcaHoje || normMarca(i.marca) === s.filtroMarcaHoje)),
+      gerarRelatorioHoje: () => this.imprimirRelatorio(feitosHoje.filter(i => (!s.filtroMarcaHoje || normMarca(i.marca) === s.filtroMarcaHoje) && casaBusca(i))),
       abaAguardando: s.aba === 'aguardando', abaRecebidos: s.aba === 'recebidos', abaFazer: s.aba === 'fazer', abaFazerResp: s.aba === 'fazerResp', abaLembretes: s.aba === 'lembretes', abaFeitosHoje: s.aba === 'feitosHoje', abaHistorico: s.aba === 'historico',
-      gruposAguard, gruposRecebidos, gruposFazer, gruposFazerResp, gruposLembretes, temLembretes: lembretes.length > 0, temFazer: fazerTodosView.length > 0, temFazerResp: fazerRespView.length > 0, remessas: diasFiltrados, temHistorico: resp.length > 0,
+      gruposAguard, gruposRecebidos, gruposFazer, gruposFazerResp, gruposLembretes, temLembretes: lembretesView.length > 0, vazioLembretes: lembretes.length === 0, temFazer: fazerTodosView.length > 0, temFazerResp: fazerRespView.length > 0, vazioFazerResp: fazerResp.length === 0, remessas: diasFiltrados, temHistorico: resp.length > 0,
       modoCatalogo, modoLista: !modoCatalogo, catalogo,
       buscaHist: s.buscaHist, onBuscaHist: e => this.setState({ buscaHist: e.target.value }),
       marcasHist, filtroMarcaHist: filtroMarca, onFiltroMarcaHist: e => this.setState({ filtroMarcaHist: e.target.value }),
@@ -2121,14 +2181,15 @@ const gruposRecebidos = [...new Set(recebView.map(i => i.marca))].map(m => {
         this.showToast(n === 1 ? '1 referência enviada para o escritório' : `${n} referências enviadas para o escritório`);
       },
       temAguard: aguardView.length > 0,
-      todosSel: aguard.length > 0 && nSel === aguard.length,
-      toggleTodos: () => setSel(aguard.map(i => i.id), nSel !== aguard.length),
+      todosSel: aguardView.length > 0 && nSel === aguardView.length,
+      toggleTodos: () => setSel(aguardView.map(i => i.id), nSel !== aguardView.length),
       selTxt: nSel ? (nSel === 1 ? '1 selecionado' : `${nSel} selecionados`) : '',
       apagarOpacity: nSel ? 1 : 0.35,
       apagarSel: () => {
         if (!nSel) return;
         this.confirmar(nSel === 1 ? 'Apagar 1 referência?' : `Apagar ${nSel} referências?`, () => {
-          this.upd(l => l.filter(i => !sel[i.id]));
+          const idsVis = new Set(aguardView.map(i => i.id));
+          this.upd(l => l.filter(i => !(sel[i.id] && idsVis.has(i.id))));
           this.setState({ sel: {} });
           this.showToast(nSel === 1 ? '1 referência apagada' : `${nSel} referências apagadas`);
         });
@@ -2136,12 +2197,18 @@ const gruposRecebidos = [...new Set(recebView.map(i => i.marca))].map(m => {
       temRecebidos: recebView.length > 0,
       copiarRecebidosTxt: s.copiado === 'todos' ? 'Copiado ✓' : 'Copiar todos',
       copiarRecebidos: () => {
-        const ms = [...new Set(receb.map(i => i.marca))];
-        this.copiar(ms.map(m => m + '\n' + receb.filter(i => i.marca === m).map(i => `${i.ref} — ${i.codigo}${i.obs ? ' (' + i.obs + ')' : ''}`).join('\n')).join('\n\n'), 'todos');
+        const ms = [...new Set(recebView.map(i => i.marca))];
+        this.copiar(ms.map(m => m + '\n' + recebView.filter(i => i.marca === m).map(i => `${i.ref} — ${i.codigo}${i.obs ? ' (' + i.obs + ')' : ''}`).join('\n')).join('\n\n'), 'todos');
         this.upd(l => l.map(i => i.status === 'respondido' ? { ...i, visto: true } : i));
       },
-      feitoTodos: () => { const n = this.cur.filter(i => i.status === 'respondido').length; this.upd(l => l.map(i => i.status === 'respondido' ? { ...i, status: 'feito', feitoEm: Date.now(), visto: true } : i)); if (n) this.showToast(`✅ ${n} código${n === 1 ? '' : 's'} já ${n === 1 ? 'está' : 'estão'} no site`); },
+      feitoTodos: () => { const idsB = qAdm ? new Set(recebView.map(i => i.id)) : null; const ehAlvo = i => i.status === 'respondido' && (!idsB || idsB.has(i.id)); const n = this.cur.filter(ehAlvo).length; this.upd(l => l.map(i => ehAlvo(i) ? { ...i, status: 'feito', feitoEm: Date.now(), visto: true } : i)); if (n) this.showToast(`✅ ${n} código${n === 1 ? '' : 's'} já ${n === 1 ? 'está' : 'estão'} no site`); },
       listaVazia: listaLen === 0,
+      mostraBuscaAdm: s.aba !== 'historico',
+      buscaAdm, onBuscaAdm: e => { const v = e.target.value, k = s.aba; this.setState(st => ({ buscasAdm: { ...(st.buscasAdm || {}), [k]: v } })); },
+      limparBuscaAdm: () => { const k = s.aba; this.setState(st => ({ buscasAdm: { ...(st.buscasAdm || {}), [k]: '' } })); },
+      temBuscaAdm: !!qAdm,
+      buscaAdmSemRes: !!qAdm && listaLen > 0 && ({ aguardando: aguardView, recebidos: recebView, fazer: fazerTodosView, fazerResp: fazerRespView, lembretes: lembretesView, feitosHoje: feitosHoje.filter(casaBusca) }[s.aba] || []).length === 0,
+      buscaAdmResumo: qAdm ? `${({ aguardando: aguardView, recebidos: recebView, fazer: fazerTodosView, fazerResp: fazerRespView, lembretes: lembretesView, feitosHoje: feitosHoje.filter(casaBusca) }[s.aba] || []).length} de ${listaLen} encontrado${listaLen === 1 ? '' : 's'}` : '',
       vazioTxt: { aguardando: 'Nada esperando o escritório.', recebidos: 'Nenhum código novo ainda.', feitosHoje: 'Nada concluído hoje ainda.', historico: 'O histórico aparece aqui conforme os códigos chegam.' }[s.aba],
       temModal: !!modalSrc,
       modalItem: modalSrc ? { marca: modalSrc.marca, ref: modalSrc.ref, codigo: modalSrc.codigo, obs: modalSrc.obs, temObs: !!modalSrc.obs, fotos: (modalSrc.fotos || []).filter(fotoOk), semFotos: !(modalSrc.fotos || []).filter(fotoOk).length } : {},
@@ -2157,6 +2224,8 @@ const gruposRecebidos = [...new Set(recebView.map(i => i.marca))].map(m => {
       modalCopiarTxt: s.copiado === modalKey ? 'Copiado ✓' : 'Copiar código',
       modalCopiar: () => modalSrc && this.copiar(modalSrc.codigo, modalKey),
       temConfirm: !!s.confirmFn, confirmMsg: s.confirmMsg,
+      exportarBackup: () => this.exportarBackup(),
+      onImportarBackup: e => this.onImportarBackup(e),
       confirmSim: () => { const fn = s.confirmFn; this.setState({ confirmFn: null, confirmMsg: '', confirmFnNao: null }); if (fn) fn(); },
       confirmNao: () => { const fnNao = s.confirmFnNao; this.setState({ confirmFn: null, confirmMsg: '', confirmFnNao: null }); if (fnNao) fnNao(); },
       temConfirmEnvio: !!s.confirmEnvio,
