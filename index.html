@@ -733,6 +733,7 @@ input,textarea,button{font-family:inherit}
                   <div style="background:#fff;border:1px solid {{ it.borda }};border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
                     <div style="flex:1 1 160px;min-width:0;display:flex;flex-direction:column;gap:3px">
                       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                        <span title="Ordem em que o escritório mandou" style="min-width:26px;height:22px;padding:0 7px;border-radius:6px;background:#0b3558;color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">{{ it.ordemNum }}</span>
                         <span style="font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700">{{ it.ref }}</span>
                         <sc-if value="{{ it.novo }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:800;color:#006bff">● novo</span></sc-if>
                       </div>
@@ -1715,11 +1716,17 @@ const fotoInfo = i => { const fs = (i.fotos || []).filter(fotoOk); return { temF
     });
 
 const recebView = (fmrGlobal ? receb.filter(i => i.motivoFoto === fmrGlobal) : receb).filter(casaBusca);
-const gruposRecebidos = [...new Set(recebView.map(i => i.marca))].map(m => {
-      const l = recebView.filter(i => i.marca === m).sort((a, b) => b.respondidoEm - a.respondidoEm);
+const tChegada = i => i.respondidoEm || i.criado || 0;
+    const ordemChegada = {};
+    [...receb].sort((a, b) => tChegada(a) - tChegada(b) || String(a.id).localeCompare(String(b.id))).forEach((i, k) => { ordemChegada[i.id] = k + 1; });
+    const marcasRecebOrd = [...new Set(recebView.map(i => i.marca))]
+      .map(m => ({ m, t: Math.min(...recebView.filter(i => i.marca === m).map(tChegada)) }))
+      .sort((a, b) => a.t - b.t).map(x => x.m);
+    const gruposRecebidos = marcasRecebOrd.map(m => {
+      const l = recebView.filter(i => i.marca === m).sort((a, b) => ordemChegada[a.id] - ordemChegada[b.id]);
       return { marca: m, n: l.length, itens: l.map(i => {
         const key = 'r' + i.id;
-        return { ...i, temObs: !!i.obs, novo: !i.visto,
+        return { ...i, temObs: !!i.obs, novo: !i.visto, ordemNum: ordemChegada[i.id],
           borda: !i.visto ? '#5fa0ff' : '#d4e0ed',
           quando: `Respondido ${hora(i.respondidoEm)} · fotos de ${i.data}`,
           notaPainel: i.notaPainel || '', notaPainelBorda: i.notaPainel ? '#d4e0ed' : '#e3ebf4', notaPainelBg: i.notaPainel ? '#fff' : '#f8f9fb',
