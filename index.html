@@ -736,7 +736,8 @@ input,textarea,button{font-family:inherit}
                     <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:8px">
                       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
                         <span title="Ordem em que o escritório mandou" style="min-width:26px;height:22px;padding:0 7px;border-radius:6px;background:#0b3558;color:#fff;font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">{{ it.ordemNum }}</span>
-                        <span style="font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700">{{ it.ref }}</span>
+                        <span style="font-family:'JetBrains Mono',monospace;font-size:24px;overflow-wrap:anywhere;font-weight:700">{{ it.ref }}</span>
+                        <button onClick="{{ it.copiarRef }}" title="Copiar referência" aria-label="Copiar referência" style="height:30px;padding:0 12px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:13px;font-weight:700;cursor:pointer">{{ it.copiarRefTxt }}</button>
                         <sc-if value="{{ it.novo }}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:800;color:#006bff">● novo</span></sc-if>
                       </div>
                       <sc-if value="{{ it.temObs }}" hint-placeholder-val="{{ false }}"><div style="font-size:15px;font-weight:600;text-wrap:pretty">Escritório: {{ it.obs }}</div></sc-if>
@@ -1729,7 +1730,7 @@ const tChegada = i => i.respondidoEm || i.criado || 0;
       const l = recebView.filter(i => i.marca === m).sort((a, b) => ordemChegada[a.id] - ordemChegada[b.id]);
       return { marca: m, n: l.length, itens: l.map(i => {
         const key = 'r' + i.id;
-        return { ...i, ...fotoView(i), temObs: !!i.obs, novo: !i.visto, ordemNum: ordemChegada[i.id],
+        return { ...i, ...fotoView(i), temObs: !!i.obs, novo: !i.visto, ordemNum: ordemChegada[i.id], copiarRef: () => this.copiar(i.ref, 'rf' + i.id), copiarRefTxt: s.copiado === 'rf' + i.id ? 'Copiado ✓' : '⧉ Copiar',
           borda: !i.visto ? '#5fa0ff' : '#d4e0ed',
           quando: `Respondido ${hora(i.respondidoEm)} · fotos de ${i.data}`,
           notaPainel: i.notaPainel || '', notaPainelBorda: i.notaPainel ? '#d4e0ed' : '#e3ebf4', notaPainelBg: i.notaPainel ? '#fff' : '#f8f9fb',
