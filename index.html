@@ -640,15 +640,19 @@ input,textarea,button{font-family:inherit}
                   <span style="min-width:34px;height:34px;padding:0 9px;border-radius:10px;background:#006bff;color:#fff;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center">{{ g.n }}</span>
                 </div>
                 <sc-for list="{{ g.itens }}" as="it" hint-placeholder-count="2">
-                  <div style="display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #edf2f8;flex-wrap:wrap;background:{{ it.rowBg }}">
+                  <div style="display:flex;align-items:flex-start;gap:14px;padding:14px 16px;border-bottom:1px solid #edf2f8;flex-wrap:wrap;background:{{ it.rowBg }}">
                     <input type="checkbox" checked="{{ it.sel }}" onChange="{{ it.toggle }}" style="width:20px;height:20px;accent-color:#0b3558;cursor:pointer;margin:0;flex:0 0 20px">
-                    <label title="Adicionar fotos (clique ou arraste)" onDragOver="{{ it.onDragOver }}" onDrop="{{ it.onDrop }}" style="flex:0 0 48px;height:48px;border-radius:8px;overflow:hidden;cursor:pointer;background:repeating-linear-gradient(135deg,#f0f3f8 0 6px,#e3ebf4 6px 12px);display:flex;align-items:center;justify-content:center;font-size:10px;color:#476788;position:relative;font-weight:700">
-                      <sc-if value="{{ it.temFoto }}" hint-placeholder-val="{{ false }}"><img src="{{ it.capa }}" alt="" style="width:100%;height:100%;object-fit:cover"></sc-if>
-                      <sc-if value="{{ it.semFoto }}" hint-placeholder-val="{{ true }}"><span>+ foto</span></sc-if>
-                      <sc-if value="{{ it.variasFotos }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:2px;bottom:2px;background:rgba(0,0,0,.7);color:#fff;border-radius:4px;padding:0 4px;font-size:10px">{{ it.nFotos }}</span></sc-if>
-                      <input type="file" accept="image/*" multiple="" onChange="{{ it.onFotos }}" style="display:none">
-                    </label>
-                    <div style="flex:1 1 160px;min-width:0;display:flex;flex-direction:column;gap:3px">
+                    <div onDragOver="{{ it.onDragOver }}" onDrop="{{ it.onDrop }}" style="flex:0 0 180px;width:180px;max-width:100%;height:240px;position:relative">
+                      <sc-if value="{{ it.temFoto }}" hint-placeholder-val="{{ false }}">
+                        <button onClick="{{ it.abrirFoto }}" title="Clique para ampliar a foto" aria-label="Ampliar foto" style="width:100%;height:240px;padding:0;border:1px solid #d4e0ed;border-radius:12px;overflow:hidden;cursor:zoom-in;background:#f0f3f8"><img src="{{ it.capa }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"></button>
+                        <sc-if value="{{ it.variasFotos }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.7);color:#fff;border-radius:4px;padding:0 5px;font-size:11px;font-weight:700;pointer-events:none">{{ it.nFotos }}</span></sc-if>
+                        <label title="Adicionar mais fotos (clique ou arraste)" style="position:absolute;left:-6px;top:-6px;width:26px;height:26px;border-radius:50%;background:#0b3558;color:#fff;font-size:18px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer">+<input type="file" accept="image/*" multiple="" onChange="{{ it.onFotos }}" style="display:none"></label>
+                      </sc-if>
+                      <sc-if value="{{ it.semFoto }}" hint-placeholder-val="{{ true }}">
+                        <label title="Adicionar fotos (clique ou arraste)" style="width:100%;height:240px;border-radius:12px;cursor:pointer;background:repeating-linear-gradient(135deg,#f0f3f8 0 6px,#e3ebf4 6px 12px);display:flex;align-items:center;justify-content:center;font-size:13px;color:#476788;font-weight:700">+ foto<input type="file" accept="image/*" multiple="" onChange="{{ it.onFotos }}" style="display:none"></label>
+                      </sc-if>
+                    </div>
+                    <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:8px">
                       <sc-if value="{{ it.editando }}" hint-placeholder-val="{{ false }}">
                         <div style="display:flex;gap:6px;flex-wrap:wrap">
                           <input value="{{ it.editMarca }}" onChange="{{ it.onEditMarca }}" placeholder="Marca" style="flex:1 1 90px;min-width:0;height:32px;border:1px solid #d4e0ed;border-radius:8px;padding:0 8px;font-size:13px;color:#0b3558;outline:none">
@@ -671,7 +675,8 @@ input,textarea,button{font-family:inherit}
                       </sc-if>
                       <sc-if value="{{ it.naoEditando }}" hint-placeholder-val="{{ true }}">
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                          <span style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700">{{ it.ref }}</span>
+                          <span style="font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;overflow-wrap:anywhere">{{ it.ref }}</span>
+                          <button onClick="{{ it.copiarRef }}" title="Copiar referência" aria-label="Copiar referência" style="height:30px;padding:0 12px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:13px;font-weight:700;cursor:pointer">{{ it.copiarRefTxt }}</button>
                           <span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:{{ it.statusBg }}">{{ it.statusTxt }}</span>
                           <button onClick="{{ it.editar }}" title="Editar marca/referência" style="border:0;background:transparent;padding:0;font-size:11px;font-weight:700;color:#006bff;cursor:pointer">editar</button>
                         </div>
@@ -789,21 +794,22 @@ input,textarea,button{font-family:inherit}
                     <span style="min-width:26px;height:26px;padding:0 8px;border-radius:8px;background:#e6f0ff;color:#006bff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center">{{ g.n }}</span>
                   </div>
                   <sc-for list="{{ g.itens }}" as="it" hint-placeholder-count="2">
-                    <div style="background:#fff;border:1px solid #fecaca;border-radius:14px;padding:12px 16px;display:flex;flex-direction:column;gap:8px">
-                      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                        <span style="font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700">{{ it.ref }}</span>
+                    <div style="background:#fff;border:1px solid #fecaca;border-radius:14px;padding:12px 16px;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+                    <sc-if value="{{ it.temFoto }}" hint-placeholder-val="{{ false }}"><button onClick="{{ it.abrirFoto }}" title="Clique para ampliar a foto" aria-label="Ampliar foto" style="flex:0 0 180px;position:relative;width:180px;max-width:100%;height:240px;padding:0;border:1px solid #d4e0ed;border-radius:12px;overflow:hidden;cursor:zoom-in;background:#f0f3f8"><img src="{{ it.capa }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"><sc-if value="{{ it.variasFotos }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:3px;bottom:3px;background:rgba(0,0,0,.7);color:#fff;border-radius:4px;padding:0 5px;font-size:11px;font-weight:700">{{ it.nFotos }}</span></sc-if></button></sc-if>
+                    <sc-if value="{{ it.semFoto }}" hint-placeholder-val="{{ true }}"><div style="flex:0 0 180px;width:180px;max-width:100%;height:240px;border-radius:12px;background:repeating-linear-gradient(135deg,#f0f3f8 0 6px,#e3ebf4 6px 12px);display:flex;align-items:center;justify-content:center;font-size:11px;color:#476788;font-weight:700">sem foto</div></sc-if>
+                    <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:10px">
+                      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                        <span style="font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;overflow-wrap:anywhere">{{ it.ref }}</span>
+                        <button onClick="{{ it.copiarRef }}" title="Copiar referência" aria-label="Copiar referência" style="height:30px;padding:0 12px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:13px;font-weight:700;cursor:pointer">{{ it.copiarRefTxt }}</button>
                         <span style="font-size:11px;font-weight:800;color:{{ it.tagFg }};background:{{ it.tagBg }};border-radius:999px;padding:2px 8px;letter-spacing:0.02em">{{ it.tag }}</span>
-                        <sc-if value="{{ it.temCodigo }}" hint-placeholder-val="{{ false }}">
-                          <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
-                            <button onClick="{{ it.copiar }}" title="Copiar código" style="border:2px solid #0b3558;background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-end;gap:1px;color:#0b3558">
-                              <span style="font-size:16px;font-weight:700;font-family:'JetBrains Mono',monospace">{{ it.codigo }}</span>
-                              <span style="font-size:10px;color:#476788;font-weight:600">{{ it.copiarTxt }}</span>
-                            </button>
-                            <button onClick="{{ it.abrir }}" title="Ver foto e referência" style="width:38px;height:38px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:15px;cursor:pointer">🔍</button>
-                          </div>
-                        </sc-if>
                       </div>
-                      <select value="{{ it.motivoFoto }}" onChange="{{ it.onMotivoFoto }}" style="width:100%;max-width:360px;height:32px;border:1px solid #d4e0ed;border-radius:8px;padding:0 8px;font-size:13px;color:#0b3558;background:#fff;outline:none">
+                      <sc-if value="{{ it.temCodigo }}" hint-placeholder-val="{{ false }}">
+                      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                    <button onClick="{{ it.copiar }}" title="Copiar código" style="border:2px solid #0b3558;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-end;gap:1px;color:#0b3558"><span style="font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace;overflow-wrap:anywhere">{{ it.codigo }}</span><span style="font-size:11px;color:#476788;font-weight:600">{{ it.copiarTxt }}</span></button>
+                    <button onClick="{{ it.abrir }}" title="Ver foto e referência" aria-label="Ver foto e referência" style="width:44px;height:44px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:16px;cursor:pointer">🔍</button>
+                      </div>
+                      </sc-if>
+                      <select value="{{ it.motivoFoto }}" onChange="{{ it.onMotivoFoto }}" style="width:100%;height:34px;border:1px solid #d4e0ed;border-radius:8px;padding:0 8px;font-size:13px;color:#0b3558;background:#fff;outline:none">
                         <option value="">Situação da foto (opcional)</option>
                         <option value="Falta o escritório mandar as fotos">Falta o escritório mandar as fotos</option>
                         <option value="Não tenho fotos">Não tenho fotos</option>
@@ -811,14 +817,15 @@ input,textarea,button{font-family:inherit}
                         <option value="Foto de baixa qualidade">Foto de baixa qualidade</option>
                         <option value="Já tenho as fotos">Já tenho as fotos</option>
                       </select>
-                      <input value="{{ it.notaPainel }}" onChange="{{ it.onNotaPainel }}" placeholder="+ minha observação" style="width:100%;max-width:360px;height:32px;border:1px solid {{ it.notaPainelBorda }};border-radius:8px;padding:0 10px;font-size:13px;color:#0b3558;background:{{ it.notaPainelBg }};outline:none">
+                      <input value="{{ it.notaPainel }}" onChange="{{ it.onNotaPainel }}" placeholder="+ minha observação" style="width:100%;height:34px;border:1px solid {{ it.notaPainelBorda }};border-radius:8px;padding:0 10px;font-size:13px;color:#0b3558;background:{{ it.notaPainelBg }};outline:none">
                       <sc-if value="{{ it.mostrarConfirmar }}" hint-placeholder-val="{{ false }}">
-                        <div style="display:flex;gap:8px;max-width:360px">
+                        <div style="display:flex;gap:8px">
                           <button onClick="{{ it.recebi }}" style="flex:1;height:38px;border:0;border-radius:8px;background:#059669;color:#fff;font-size:12px;font-weight:800;cursor:pointer">✓ Recebi as fotos</button>
                           <button onClick="{{ it.naoRecebi }}" style="flex:1;height:38px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:12px;font-weight:700;cursor:pointer">Ainda não recebi</button>
                         </div>
                       </sc-if>
                       <button onClick="{{ it.pendenciaFeita }}" style="align-self:flex-start;height:34px;padding:0 14px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:12px;font-weight:700;cursor:pointer">✓ Recebi as fotos (falta código)</button>
+                    </div>
                     </div>
                   </sc-for>
                 </div>
@@ -840,19 +847,20 @@ input,textarea,button{font-family:inherit}
                     <span style="min-width:26px;height:26px;padding:0 8px;border-radius:8px;background:#e6f0ff;color:#006bff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center">{{ g.n }}</span>
                   </div>
                   <sc-for list="{{ g.itens }}" as="it" hint-placeholder-count="2">
-                    <div style="background:#fff;border:1px solid {{ it.borda }};border-radius:14px;padding:12px 16px;display:flex;flex-direction:column;gap:8px">
-                      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-                        <span style="font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700">{{ it.ref }}</span>
+                    <div style="background:#fff;border:1px solid {{ it.borda }};border-radius:14px;padding:12px 16px;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
+                    <sc-if value="{{ it.temFoto }}" hint-placeholder-val="{{ false }}"><button onClick="{{ it.abrirFoto }}" title="Clique para ampliar a foto" aria-label="Ampliar foto" style="flex:0 0 180px;position:relative;width:180px;max-width:100%;height:240px;padding:0;border:1px solid #d4e0ed;border-radius:12px;overflow:hidden;cursor:zoom-in;background:#f0f3f8"><img src="{{ it.capa }}" alt="" style="width:100%;height:100%;object-fit:cover;display:block"><sc-if value="{{ it.variasFotos }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:3px;bottom:3px;background:rgba(0,0,0,.7);color:#fff;border-radius:4px;padding:0 5px;font-size:11px;font-weight:700">{{ it.nFotos }}</span></sc-if></button></sc-if>
+                    <sc-if value="{{ it.semFoto }}" hint-placeholder-val="{{ true }}"><div style="flex:0 0 180px;width:180px;max-width:100%;height:240px;border-radius:12px;background:repeating-linear-gradient(135deg,#f0f3f8 0 6px,#e3ebf4 6px 12px);display:flex;align-items:center;justify-content:center;font-size:11px;color:#476788;font-weight:700">sem foto</div></sc-if>
+                    <div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:10px">
+                      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                        <span style="font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;overflow-wrap:anywhere">{{ it.ref }}</span>
+                        <button onClick="{{ it.copiarRef }}" title="Copiar referência" aria-label="Copiar referência" style="height:30px;padding:0 12px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:13px;font-weight:700;cursor:pointer">{{ it.copiarRefTxt }}</button>
                         <span style="font-size:11px;font-weight:800;color:{{ it.tagFg }};background:{{ it.tagBg }};border-radius:999px;padding:2px 8px;letter-spacing:0.02em">{{ it.tag }}</span>
-                        <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
-                          <button onClick="{{ it.copiar }}" title="Copiar código" style="border:2px solid #0b3558;background:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-end;gap:1px;color:#0b3558">
-                            <span style="font-size:16px;font-weight:700;font-family:'JetBrains Mono',monospace">{{ it.codigo }}</span>
-                            <span style="font-size:10px;color:#476788;font-weight:600">{{ it.copiarTxt }}</span>
-                          </button>
-                          <button onClick="{{ it.abrir }}" title="Ver foto e referência" style="width:38px;height:38px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:15px;cursor:pointer">🔍</button>
-                        </div>
                       </div>
-                      <select value="{{ it.motivoFoto }}" onChange="{{ it.onMotivoFoto }}" style="width:100%;max-width:360px;height:32px;border:1px solid #d4e0ed;border-radius:8px;padding:0 8px;font-size:13px;color:#0b3558;background:#fff;outline:none">
+                      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                    <button onClick="{{ it.copiar }}" title="Copiar código" style="border:2px solid #0b3558;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-end;gap:1px;color:#0b3558"><span style="font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace;overflow-wrap:anywhere">{{ it.codigo }}</span><span style="font-size:11px;color:#476788;font-weight:600">{{ it.copiarTxt }}</span></button>
+                    <button onClick="{{ it.abrir }}" title="Ver foto e referência" aria-label="Ver foto e referência" style="width:44px;height:44px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:16px;cursor:pointer">🔍</button>
+                      </div>
+                      <select value="{{ it.motivoFoto }}" onChange="{{ it.onMotivoFoto }}" style="width:100%;height:34px;border:1px solid #d4e0ed;border-radius:8px;padding:0 8px;font-size:13px;color:#0b3558;background:#fff;outline:none">
                         <option value="">Situação da foto (opcional)</option>
                         <option value="Falta o escritório mandar as fotos">Falta o escritório mandar as fotos</option>
                         <option value="Não tenho fotos">Não tenho fotos</option>
@@ -860,14 +868,15 @@ input,textarea,button{font-family:inherit}
                         <option value="Foto de baixa qualidade">Foto de baixa qualidade</option>
                         <option value="Já tenho as fotos">Já tenho as fotos</option>
                       </select>
-                      <input value="{{ it.notaPainel }}" onChange="{{ it.onNotaPainel }}" placeholder="+ minha observação" style="width:100%;max-width:360px;height:32px;border:1px solid {{ it.notaPainelBorda }};border-radius:8px;padding:0 10px;font-size:13px;color:#0b3558;background:{{ it.notaPainelBg }};outline:none">
+                      <input value="{{ it.notaPainel }}" onChange="{{ it.onNotaPainel }}" placeholder="+ minha observação" style="width:100%;height:34px;border:1px solid {{ it.notaPainelBorda }};border-radius:8px;padding:0 10px;font-size:13px;color:#0b3558;background:{{ it.notaPainelBg }};outline:none">
                       <sc-if value="{{ it.mostrarConfirmar }}" hint-placeholder-val="{{ false }}">
-                        <div style="display:flex;gap:8px;max-width:360px">
+                        <div style="display:flex;gap:8px">
                           <button onClick="{{ it.recebi }}" style="flex:1;height:38px;border:0;border-radius:8px;background:#059669;color:#fff;font-size:12px;font-weight:800;cursor:pointer">✓ Recebi as fotos</button>
                           <button onClick="{{ it.naoRecebi }}" style="flex:1;height:38px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:12px;font-weight:700;cursor:pointer">Ainda não recebi</button>
                         </div>
                       </sc-if>
                       <button onClick="{{ it.pendenciaFeita }}" style="align-self:flex-start;height:34px;padding:0 14px;border:1px solid #d4e0ed;border-radius:8px;background:#fff;color:#0b3558;font-size:12px;font-weight:700;cursor:pointer">✓ Fotos recebidas</button>
+                    </div>
                     </div>
                   </sc-for>
                 </div>
@@ -928,22 +937,25 @@ input,textarea,button{font-family:inherit}
             </div>
           </div>
           <sc-if value="{{ temFeitosHoje }}" hint-placeholder-val="{{ false }}">
-            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px">
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:14px">
               <sc-for list="{{ feitosHojeView }}" as="f" hint-placeholder-count="4">
                 <div style="background:#fff;border:1px solid #d4e0ed;border-radius:14px;overflow:hidden;display:flex;flex-direction:column">
-                  <div style="width:100%;aspect-ratio:1/1;background:repeating-linear-gradient(135deg,#f0f3f8 0 8px,#e3ebf4 8px 16px);display:flex;align-items:center;justify-content:center">
+                  <button onClick="{{ f.abrirFoto }}" title="Clique para ampliar a foto" aria-label="Ampliar foto" style="width:100%;aspect-ratio:3/4;padding:0;border:0;cursor:zoom-in;background:repeating-linear-gradient(135deg,#f0f3f8 0 8px,#e3ebf4 8px 16px);display:flex;align-items:center;justify-content:center">
                     <sc-if value="{{ f.capaOk }}" hint-placeholder-val="{{ false }}"><img src="{{ f.capa }}" alt="" style="width:100%;height:100%;object-fit:cover"></sc-if>
-                  </div>
-                  <div style="padding:8px 10px;display:flex;flex-direction:column;gap:2px">
-                    <span style="font-size:10px;font-weight:800;color:#476788;letter-spacing:0.02em">{{ f.marca }}</span>
-                    <span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700">{{ f.ref }}</span>
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:4px">
-                      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:800;color:#059669;background:#ecfdf5;border-radius:4px;padding:1px 6px">{{ f.codigo }}</span>
-                      <span style="font-size:10px;color:#8aa3bd">{{ f.quando }}</span>
+                  </button>
+                  <div style="padding:10px 12px;display:flex;flex-direction:column;gap:6px">
+                    <span style="font-size:11px;font-weight:800;color:#476788;letter-spacing:0.02em">{{ f.marca }}</span>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                      <span style="font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:700;overflow-wrap:anywhere">{{ f.ref }}</span>
+                      <button onClick="{{ f.copiarRef }}" title="Copiar referência" aria-label="Copiar referência" style="height:26px;padding:0 9px;border:1px solid #d4e0ed;border-radius:6px;background:#fff;color:#0b3558;font-size:12px;font-weight:700;cursor:pointer">{{ f.copiarRefTxt }}</button>
                     </div>
-                    <div style="display:flex;gap:10px;align-self:flex-end">
-                      <button onClick="{{ f.restaurar }}" style="border:0;background:transparent;padding:2px 0 0;font-size:11px;color:#006bff;cursor:pointer">restaurar</button>
-                      <button onClick="{{ f.excluir }}" style="border:0;background:transparent;padding:2px 0 0;font-size:11px;color:#c0264b;cursor:pointer">apagar</button>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">
+                      <span style="font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:800;color:#059669;background:#ecfdf5;border-radius:6px;padding:2px 8px;overflow-wrap:anywhere">{{ f.codigo }}</span>
+                      <span style="font-size:11px;color:#8aa3bd">{{ f.quando }}</span>
+                    </div>
+                    <div style="display:flex;gap:12px;align-self:flex-end">
+                      <button onClick="{{ f.restaurar }}" style="border:0;background:transparent;padding:2px 0 0;font-size:12px;color:#006bff;cursor:pointer">restaurar</button>
+                      <button onClick="{{ f.excluir }}" style="border:0;background:transparent;padding:2px 0 0;font-size:12px;color:#c0264b;cursor:pointer">apagar</button>
                     </div>
                   </div>
                 </div>
@@ -1673,7 +1685,7 @@ class Component extends DCLogic {
     const marcasTodas = [...new Set(itens.map(i => i.marca))].filter(m => m && m !== '—');
     const fotoOk = u => typeof u === 'string' && u.length > 0 && !u.startsWith('{{');
 const fotoInfo = i => { const fs = (i.fotos || []).filter(fotoOk); return { temFoto: fs.length > 0, semFoto: fs.length === 0, capa: fs[0], nFotos: fs.length, variasFotos: fs.length > 1 }; };
-const fotoView = i => ({ ...fotoInfo(i), capaOk: fotoOk(fotoInfo(i).capa), abrirFoto: () => this.setState({ modalId: i.id }) });
+const fotoView = i => ({ ...fotoInfo(i), capaOk: fotoOk(fotoInfo(i).capa), abrirFoto: () => this.setState({ modalId: i.id }), copiarRef: () => this.copiar(i.ref, 'rf' + i.id), copiarRefTxt: s.copiado === 'rf' + i.id ? 'Copiado ✓' : '⧉ Copiar' });
 
     const sel = s.sel || {};
     const setSel = (ids, v) => this.setState(st => { const n = { ...(st.sel || {}) }; ids.forEach(id => { if (v) n[id] = true; else delete n[id]; }); return { sel: n }; });
@@ -1684,7 +1696,7 @@ const fotoView = i => ({ ...fotoInfo(i), capaOk: fotoOk(fotoInfo(i).capa), abrir
       const l = aguardView.filter(i => i.marca === m);
       const todos = l.every(i => sel[i.id]);
       return { marca: m, n: l.length, sel: todos, toggle: () => setSel(l.map(i => i.id), !todos), itens: l.map(i => ({
-        ...i, ...fotoInfo(i), temNota: !!i.nota, temObs: !!i.obs,
+        ...i, ...fotoView(i), temNota: !!i.nota, temObs: !!i.obs,
         sel: !!sel[i.id], rowBg: sel[i.id] ? '#e6f0ff' : '#fff', toggle: () => setSel([i.id], !sel[i.id]),
         statusTxt: { naosei: 'Escritório não sabe', rascunho: 'Rascunho', pendente: 'Com o escritório' }[i.status],
         statusBg: { naosei: 'oklch(0.92 0.07 45)', rascunho: 'oklch(0.93 0.07 90)', pendente: '#e3ebf4' }[i.status],
@@ -1730,7 +1742,7 @@ const tChegada = i => i.respondidoEm || i.criado || 0;
       const l = recebView.filter(i => i.marca === m).sort((a, b) => ordemChegada[a.id] - ordemChegada[b.id]);
       return { marca: m, n: l.length, itens: l.map(i => {
         const key = 'r' + i.id;
-        return { ...i, ...fotoView(i), temObs: !!i.obs, novo: !i.visto, ordemNum: ordemChegada[i.id], copiarRef: () => this.copiar(i.ref, 'rf' + i.id), copiarRefTxt: s.copiado === 'rf' + i.id ? 'Copiado ✓' : '⧉ Copiar',
+        return { ...i, ...fotoView(i), temObs: !!i.obs, novo: !i.visto, ordemNum: ordemChegada[i.id],
           borda: !i.visto ? '#5fa0ff' : '#d4e0ed',
           quando: `Respondido ${hora(i.respondidoEm)} · fotos de ${i.data}`,
           notaPainel: i.notaPainel || '', notaPainelBorda: i.notaPainel ? '#d4e0ed' : '#e3ebf4', notaPainelBg: i.notaPainel ? '#fff' : '#f8f9fb',
@@ -1907,7 +1919,7 @@ const tChegada = i => i.respondidoEm || i.criado || 0;
         const tagBg = !i.codigo ? '#fef2f2' : i.conferidoNaoRecebido ? '#450a0a' : i.fotosEnviadas ? '#fef9c3' : '#ecfdf5';
         const tagFg = !i.codigo ? '#b91c1c' : i.conferidoNaoRecebido ? '#fecaca' : i.fotosEnviadas ? '#854d0e' : '#047857';
         const key = 'fz' + i.id;
-        return { ...i, temCodigo: !!i.codigo, tag, tagBg, tagFg,
+        return { ...i, ...fotoView(i), temCodigo: !!i.codigo, tag, tagBg, tagFg,
           motivoFoto: i.motivoFoto || '', onMotivoFoto: e => this.setItem(i.id, { motivoFoto: e.target.value }),
           notaPainel: i.notaPainel || '', notaPainelBorda: i.notaPainel ? '#d4e0ed' : '#e3ebf4', notaPainelBg: i.notaPainel ? '#fff' : '#f8f9fb',
           onNotaPainel: e => this.setItem(i.id, { notaPainel: e.target.value }),
@@ -1928,7 +1940,7 @@ const tChegada = i => i.respondidoEm || i.criado || 0;
         const tagBg = i.conferidoNaoRecebido ? '#450a0a' : i.fotosEnviadas ? '#fef9c3' : '#fef2f2';
         const tagFg = i.conferidoNaoRecebido ? '#fecaca' : i.fotosEnviadas ? '#854d0e' : '#b91c1c';
         const key = 'fz' + i.id;
-        return { ...i, temCodigo: !!i.codigo, tag, tagBg, tagFg, borda: !i.visto ? '#5fa0ff' : '#fecaca',
+        return { ...i, ...fotoView(i), temCodigo: !!i.codigo, tag, tagBg, tagFg, borda: !i.visto ? '#5fa0ff' : '#fecaca',
           motivoFoto: i.motivoFoto || '', onMotivoFoto: e => this.setItem(i.id, { motivoFoto: e.target.value }),
           notaPainel: i.notaPainel || '', notaPainelBorda: i.notaPainel ? '#d4e0ed' : '#e3ebf4', notaPainelBg: i.notaPainel ? '#fff' : '#f8f9fb',
           onNotaPainel: e => this.setItem(i.id, { notaPainel: e.target.value }),
@@ -2157,7 +2169,7 @@ const tChegada = i => i.respondidoEm || i.criado || 0;
       temMaisCatalogo, catalogoRestante, carregarMaisCatalogo, temCatalogo, todosSelCat, toggleTodosCat, selCatTxt, apagarCatOpacity, apagarSelCat,
       filtroMarcaHoje: s.filtroMarcaHoje || '', onFiltroMarcaHoje: e => this.setState({ filtroMarcaHoje: e.target.value }),
       marcasFeitosHoje: [...new Set(feitosHoje.map(i => normMarca(i.marca)))].sort(),
-      feitosHojeView: feitosHoje.filter(i => (!s.filtroMarcaHoje || normMarca(i.marca) === s.filtroMarcaHoje) && casaBusca(i)).sort((a, b) => b.feitoEm - a.feitoEm).map(i => ({ marca: i.marca, ref: i.ref, codigo: i.codigo, quando: hora(i.feitoEm), ...fotoInfo(i), capaOk: fotoOk(fotoInfo(i).capa),
+      feitosHojeView: feitosHoje.filter(i => (!s.filtroMarcaHoje || normMarca(i.marca) === s.filtroMarcaHoje) && casaBusca(i)).sort((a, b) => b.feitoEm - a.feitoEm).map(i => ({ marca: i.marca, ref: i.ref, codigo: i.codigo, quando: hora(i.feitoEm), ...fotoView(i),
         excluir: () => this.confirmar(`Apagar ${i.marca} ${i.ref}? Isso remove do histórico também.`, () => this.upd(x => x.filter(y => y.id !== i.id))),
         restaurar: () => this.confirmar(`Restaurar ${i.marca} ${i.ref} para Códigos recebidos? Sai do histórico e de Feitos hoje.`, () => { this.setItem(i.id, { status: 'respondido', feitoEm: null, enviadoSite: false, enviadoAtacado: false, visto: false }); this.showToast('Restaurado para Códigos recebidos'); }) })),
       temFeitosHoje: feitosHoje.filter(casaBusca).length > 0, vazioFeitosHoje: feitosHoje.length === 0,
