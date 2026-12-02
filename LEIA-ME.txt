@@ -1,0 +1,26 @@
+CÓDIGOS DAS FOTOS · CALÇADOS 24H
+================================
+
+COMO PUBLICAR
+Envie todo o conteúdo desta pasta para o repositório do GitHub Pages
+(index.html, config.js, css, js, fonts). A pasta "src" é só o código-fonte
+e não precisa ir para o site, mas pode ir junto sem problema.
+
+COMO TESTAR ANTES
+- Abra index.html com dois cliques: funciona direto do computador.
+- index.html?demo=1 abre com dados fictícios e não salva nada.
+- index.html?modo=codigos (tela de preencher códigos) e index.html?modo=painel abrem fixo em cada área.
+
+BANCO DE DADOS
+O config.js desta pasta é o mesmo que já está no seu site, então ele abre
+com os produtos que já existem no Supabase. Se quiser testar sem tocar no
+banco, apague os valores de supabaseUrl e supabaseAnonKey: o site passa a
+funcionar em modo local (dados só naquele navegador).
+
+ATALHOS
+/ busca   ·   ↑ ↓ ou j k navegam na fila   ·   Enter envia o código
+Esc fecha   ·   ← → trocam a foto ampliada   ·   Ctrl+K busca geral
+
+PARA ALTERAR O CÓDIGO
+Edite os arquivos em "src" e gere o js/app.js de novo com:
+  npx esbuild src/app.js --bundle --format=iife --outfile=js/app.js
