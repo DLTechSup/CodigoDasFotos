@@ -1363,12 +1363,12 @@
   function Historico() {
     const s2 = useStore();
     const [q2, setQ] = G(ui.buscaInicial || ""), [marca, setMarca] = G(""), [periodo, setPeriodo] = G(30), [sit, setSit] = G("");
-    const situacao = (i2) => i2.status === "feito" ? "site" : i2.status === "naosei" ? "naosei" : "aguardando";
-    const base = Y(() => s2.itens.filter((i2) => ["respondido", "feito", "naosei"].includes(i2.status)), [s2.itens]);
+    const situacao = () => "site";
+    const base = Y(() => s2.itens.filter((i2) => i2.status === "feito" || i2.enviadoSite || i2.enviadoAtacado), [s2.itens]);
     const marcas = Y(() => [...new Set(base.map((i2) => i2.marca))].sort(), [base]);
     const lista = Y(() => {
       const corte = periodo ? Date.now() - periodo * 864e5 : 0;
-      return base.filter((i2) => bate(i2, q2) && (!marca || i2.marca === marca) && (!sit || situacao(i2) === sit) && (i2.respondidoEm || i2.feitoEm || 0) >= corte).sort((a2, b2) => (b2.respondidoEm || 0) - (a2.respondidoEm || 0));
+      return base.filter((i2) => bate(i2, q2) && (!marca || i2.marca === marca) && (!sit || situacao(i2) === sit) && (i2.feitoEm || i2.respondidoEm || 0) >= corte).sort((a2, b2) => (b2.respondidoEm || 0) - (a2.respondidoEm || 0));
     }, [base, q2, marca, periodo, sit]);
     const dias = Y(() => {
       const m2 = /* @__PURE__ */ new Map();
@@ -1394,10 +1394,9 @@
       <div class="busca"><${Ico} n="busca" s=${16}/><input data-busca placeholder="Buscar referência, marca, código ou observação" value=${q2} onInput=${(e2) => setQ(e2.target.value)}/><kbd>/</kbd></div>
       <select class="sel" value=${marca} onChange=${(e2) => setMarca(e2.target.value)} aria-label="Marca"><option value="">Todas as marcas</option>${marcas.map((m2) => fe`<option value=${m2}>${m2}</option>`)}</select>
       <div class="segmento" role="group" aria-label="Período">${[[7, "7 dias"], [30, "30 dias"], [90, "90 dias"], [0, "Tudo"]].map(([v2, r2]) => fe`<button class=${periodo === v2 ? "on" : ""} onClick=${() => setPeriodo(v2)}>${r2}</button>`)}</div>
-      <select class="sel" value=${sit} onChange=${(e2) => setSit(e2.target.value)} aria-label="Situação"><option value="">Todas as situações</option><option value="aguardando">Aguardando publicação</option><option value="site">No site</option></select>
       <button class="bt bt-contorno" onClick=${csv} disabled=${!lista.length}><${Ico} n="baixar"/> Exportar CSV</button>
     </div>
-    ${!lista.length ? fe`<${Vazio} icone="historico" titulo="Nada neste filtro" texto="Mude o período, a marca ou a busca para ver outros códigos enviados."/>` : fe`
+    ${!lista.length ? fe`<${Vazio} icone="historico" titulo="Nada neste filtro" texto="Aqui só aparecem os produtos já feitos. Mude o período, a marca ou a busca para ver outros."/>` : fe`
     <div class="tabela-rolo"><table class="tabela">
       <thead><tr><th></th><th>Marca</th><th>Referência</th><th>Código</th><th>Situação</th><th>Enviado</th><th>No site</th><th>Observação</th></tr></thead>
       ${dias.map((d2) => fe`<tbody key=${d2[0].id}>
@@ -1406,7 +1405,7 @@
           <td><${Foto} src=${i2.fotos && i2.fotos[0]} onClick=${() => ui.ampliar(i2.fotos, 0, `${i2.marca} ${i2.ref}`)}/></td>
           <td>${i2.marca}</td><td><b>${i2.ref}</b></td>
           <td>${temCod(i2) ? fe`<${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/>` : "\u2014"}</td>
-          <td><${Selo} tom=${{ site: "ok", naosei: "neutro", aguardando: "azul" }[situacao(i2)]}>${rot[situacao(i2)]}</${Selo}>${faltaFoto(i2) && i2.status !== "feito" && fe` <${Selo} tom="alerta">faltam fotos</${Selo}>`}</td>
+          <td><${Selo} tom=${{ site: "ok", naosei: "neutro", aguardando: "azul" }[situacao(i2)]}>${rot[situacao(i2)]}</${Selo}></td>
           <td class="num">${dia(i2.respondidoEm)} <small>${hora(i2.respondidoEm)}</small></td>
           <td class="num">${i2.feitoEm ? fe`${dia(i2.feitoEm)} <small>${hora(i2.feitoEm)}</small>` : "\u2014"}</td>
           <td class="obs">${i2.obs || ""}</td>
@@ -1426,7 +1425,7 @@
       espera: ["Esperando c\xF3digo", "Abra uma refer\xEAncia, confira as fotos e digite o c\xF3digo."],
       semfoto: ["C\xF3digo ok, faltam fotos", "Voc\xEA j\xE1 informou o c\xF3digo, mas ainda falta foto destas refer\xEAncias."],
       pend: ["Pend\xEAncias", "Refer\xEAncias sem foto e sem c\xF3digo, e as que t\xEAm foto mas est\xE3o sem c\xF3digo desde outro dia."],
-      hist: ["Hist\xF3rico", "Todos os c\xF3digos j\xE1 informados. Aqui nada \xE9 alterado."]
+      hist: ["Hist\xF3rico", "S\xF3 os produtos que j\xE1 foram feitos e publicados. Aqui nada \xE9 alterado."]
     }[tela];
     return fe`<div class="tela" key=${tela}>
     <header class="tela-cab"><h1>${cab[0]}</h1><p>${cab[1]}</p></header>
@@ -1766,7 +1765,15 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
   }
   function Codigos() {
     const s2 = useStore();
-    const [q2, setQ] = G(ui.buscaInicial || ""), [modo, setModo] = G(pref.ler("cod-modo", "ordem"));
+    const [q2, setQ] = G(ui.buscaInicial || ""), [modo, setModo] = G(pref.ler("cod-vista", "marca")), [ativo, setAtivo] = G(pref.ler("cod-ativo", null));
+    const marcar = (e2, i2) => {
+      const controle = e2.target.closest("button,input,select,label,a");
+      const novo = ativo === i2.id && !controle ? null : i2.id;
+      if (novo !== ativo) {
+        setAtivo(novo);
+        pref.gravar("cod-ativo", novo);
+      }
+    };
     const base = s2.itens.filter((i2) => i2.status === "respondido" && !faltaFoto(i2) && !(i2.enviadoSite && !i2.enviadoAtacado));
     const lista = base.filter((i2) => bate(i2, q2)).sort((a2, b2) => (a2.respondidoEm || 0) - (b2.respondidoEm || 0));
     const ordem = new Map(base.slice().sort((a2, b2) => (a2.respondidoEm || 0) - (b2.respondidoEm || 0)).map((i2, k2) => [i2.id, k2 + 1]));
@@ -1774,7 +1781,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
       const ids = store.itens.filter((i2) => i2.status === "respondido" && i2.visto === false).map((i2) => i2.id);
       if (ids.length) store.mudarVarios(ids, { visto: true });
     }, []);
-    const grupos = modo === "marca" ? porMarca(lista) : [{ marca: "Ordem de envio", ordem: true, itens: lista }];
+    const grupos = modo === "marca" ? porMarca(lista).sort((a2, b2) => ordem.get(a2.itens[0].id) - ordem.get(b2.itens[0].id)) : [{ marca: "Ordem de envio", ordem: true, itens: lista }];
     const textoOrdem = (l2) => l2.map((i2) => `${ordem.get(i2.id)}. ${i2.marca} ${i2.ref} \u2014 ${codTxt(i2)}`).join("\n");
     const copiarGrupo = async (g2) => {
       await copiar(g2.ordem ? textoOrdem(g2.itens) : `${g2.marca}
@@ -1786,19 +1793,20 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
       store.mudarVarios(lista.map((i2) => i2.id), { status: "feito", feitoEm: Date.now(), enviadoSite: true, enviadoAtacado: true, visto: true });
       ui.aviso(`${lista.length} refer\xEAncias foram para o hist\xF3rico`);
     };
-    return fe`<div class="tela"><${Cab} titulo="Códigos recebidos" texto="Numerados na ordem em que os códigos foram enviados. Faça nessa ordem e marque como feito.">
+    return fe`<div class=${cx("tela", ativo && lista.some((i2) => i2.id === ativo) && "tela-com-ativo")}><${Cab} titulo="Códigos recebidos" texto="Separados por marca e numerados na ordem em que os códigos foram enviados.">
       <button class="bt bt-contorno" disabled=${!lista.length} onClick=${async () => {
       await copiar(modo === "ordem" ? textoOrdem(lista) : porMarca(lista).map((g2) => `${g2.marca}
 ` + g2.itens.map((i2) => `${i2.ref} \u2014 ${codTxt(i2)}`).join("\n")).join("\n\n"));
       ui.aviso("Lista completa copiada");
     }}><${Ico} n="copiar"/> Copiar todos</button>
       <button class="bt bt-cheio" disabled=${!lista.length} onClick=${todosFeito}><${Ico} n="check"/> Marcar todos como feito</button></${Cab}>
-    <div class="barra"><div class="segmento">${[["ordem", "Ordem de envio"], ["marca", "Por marca"]].map(([v2, r2]) => fe`<button class=${modo === v2 ? "on" : ""} onClick=${() => {
+    <div class="barra"><div class="segmento">${[["marca", "Por marca"], ["ordem", "Ordem de envio"]].map(([v2, r2]) => fe`<button class=${modo === v2 ? "on" : ""} onClick=${() => {
       setModo(v2);
-      pref.gravar("cod-modo", v2);
+      pref.gravar("cod-vista", v2);
     }}>${r2}</button>`)}</div><${Busca} q=${q2} setQ=${setQ}/></div>
-    ${!lista.length ? fe`<${Vazio} icone="etiqueta" titulo=${base.length ? "Nada encontrado" : "Nenhum c\xF3digo para publicar"} texto=${base.length ? "Tente outra busca." : "Quando o c\xF3digo for preenchido, ele aparece aqui na hora."}/>` : grupos.map((g2) => fe`<section class="grupo" key=${g2.marca}><h2 class="grupo-nome">${g2.marca}<span class="fila-qt">${g2.itens.length}</span><button class="bt bt-liso bt-p" onClick=${() => copiarGrupo(g2)}><${Ico} n="copiar" s=${15}/> Copiar referência — código</button></h2>
-        ${g2.itens.map((i2, k2) => fe`<article class=${cx("cartao cartao-codigo", i2.visto === false && "cartao-novo")} key=${i2.id} style=${`--k:${Math.min(k2, 10)}`} data-brilho>
+    ${!lista.length ? fe`<${Vazio} icone="etiqueta" titulo=${base.length ? "Nada encontrado" : "Nenhum c\xF3digo para publicar"} texto=${base.length ? "Tente outra busca." : "Quando o c\xF3digo for preenchido, ele aparece aqui na hora."}/>` : grupos.map((g2) => fe`<section class=${cx("grupo grupo-codigos", ativo && g2.itens.some((i2) => i2.id === ativo) && "grupo-com-ativo")} key=${g2.marca}><h2 class="grupo-nome">${g2.marca}<span class="fila-qt">${g2.itens.length}</span><button class="bt bt-liso bt-p" onClick=${() => copiarGrupo(g2)}><${Ico} n="copiar" s=${15}/> Copiar referência — código</button></h2>
+        ${g2.itens.map((i2, k2) => fe`<article class=${cx("cartao cartao-codigo", i2.visto === false && "cartao-novo", ativo === i2.id && "cartao-ativo")} key=${i2.id} style=${`--k:${Math.min(k2, 10)}`} data-brilho onClick=${(e2) => marcar(e2, i2)} aria-current=${ativo === i2.id ? "true" : null}>
+          ${ativo === i2.id && fe`<span class="fazendo"><i></i>Fazendo agora</span>`}
           <span class="ordem" title="Ordem em que o código foi enviado">${ordem.get(i2.id)}º</span>
           <${Miniatura} item=${i2} editavel/>
           <div class="cartao-meio">
@@ -1885,7 +1893,8 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
   function Historico2() {
     const s2 = useStore();
     const [modo, setModo] = G(pref.ler("hist-modo", "catalogo")), [q2, setQ] = G(ui.buscaInicial || ""), [marca, setMarca] = G(""), [limite, setLimite] = G(36), [marcados, setMarcados] = G(/* @__PURE__ */ new Set());
-    const base = Y(() => s2.itens.filter((i2) => i2.status === "feito").sort((a2, b2) => (b2.feitoEm || 0) - (a2.feitoEm || 0)), [s2.itens]);
+    const quando = (i2) => i2.feitoEm || i2.respondidoEm || 0;
+    const base = Y(() => s2.itens.filter((i2) => i2.status === "feito" || i2.enviadoSite || i2.enviadoAtacado).sort((a2, b2) => quando(b2) - quando(a2)), [s2.itens]);
     const marcas = Y(() => [...new Set(base.map((i2) => i2.marca))].sort(), [base]);
     const lista = base.filter((i2) => bate(i2, q2) && (!marca || i2.marca === marca));
     const alternar = (id) => {
@@ -1896,8 +1905,8 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     const remessas = Y(() => {
       const m2 = /* @__PURE__ */ new Map();
       for (const i2 of lista) {
-        const k2 = i2.origem === "lista" ? "L" + i2.data : "D" + dia(i2.feitoEm);
-        if (!m2.has(k2)) m2.set(k2, { k: k2, lista: i2.origem === "lista", data: i2.origem === "lista" ? i2.data : dia(i2.feitoEm), itens: [] });
+        const k2 = i2.origem === "lista" ? "L" + i2.data : "D" + dia(quando(i2));
+        if (!m2.has(k2)) m2.set(k2, { k: k2, lista: i2.origem === "lista", data: i2.origem === "lista" ? i2.data : dia(quando(i2)), itens: [] });
         m2.get(k2).itens.push(i2);
       }
       return [...m2.values()].map((r2) => {
@@ -1922,7 +1931,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
         <div class="grade">${lista.slice(0, limite).map((i2, k2) => fe`<article class=${cx("quadro", marcados.has(i2.id) && "quadro-marcado")} key=${i2.id} style=${`--k:${Math.min(k2 % 36, 14)}`}>
           <${Foto} src=${i2.fotos && i2.fotos[0]} onClick=${() => ui.ampliar(i2.fotos, 0, `${i2.marca} ${i2.ref}`)}/>
           <span class="quadro-marca"><${Caixa} ligado=${marcados.has(i2.id)} aoMudar=${() => alternar(i2.id)}/></span>
-          <div class="quadro-txt"><small>${i2.marca} · ${dia(i2.feitoEm)}</small><b>${i2.ref}</b><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/></div>
+          <div class="quadro-txt"><small>${i2.marca} · ${dia(quando(i2))}</small><b>${i2.ref}</b><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/></div>
         </article>`)}</div>
         ${lista.length > limite && fe`<button class="bt bt-contorno bt-centro" onClick=${() => setLimite(limite + 36)}>Carregar mais (${lista.length - limite} restantes)</button>`}` : remessas.map((r2) => fe`<section class="remessa" key=${r2.k}>
           <header><div><h2>${r2.lista ? `Fotos adicionadas em ${r2.data}` : `Cadastros de ${r2.data}`}</h2>
@@ -1943,6 +1952,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     const [u2, setU] = G(""), [p2, setP] = G(""), [erro, setErro] = G(""), [criando, setCriando] = G(false);
     const [som, setSom] = G(pref.ler("som", true)), [perm, setPerm] = G(typeof Notification === "undefined" ? "sem" : Notification.permission);
     const arq = Q(null);
+    const antigos = s2.itens.filter((i2) => i2.status === "respondido" && temCod(i2) && !faltaFoto(i2) && i2.respondidoEm && !ehHoje(i2.respondidoEm));
     J(() => {
       s2.listarAcessos();
     }, []);
@@ -1993,6 +2003,14 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
       ui.aviso(`Backup exportado com ${s2.itens.length} produtos`);
     }}><${Ico} n="baixar"/> Exportar backup</button>
           <button class="bt bt-liso" onClick=${() => arq.current.click()}>Importar backup</button><input type="file" accept=".json,application/json" hidden ref=${arq} onChange=${importar}/></div>
+      </section>
+      <section class="bloco"><h2><${Ico} n="check"/> Concluir códigos antigos</h2>
+        <p>Marca como feito (site e Atacado) tudo o que recebeu código <b>antes de hoje</b> e ainda aparece como aguardando publicação. Os de hoje não são alterados.</p>
+        <button class="bt bt-contorno" disabled=${!antigos.length} onClick=${async () => {
+      if (!await ui.perguntar({ titulo: `Marcar ${antigos.length} ${antigos.length === 1 ? "produto antigo" : "produtos antigos"} como feito?`, texto: "Eles saem de C\xF3digos recebidos e v\xE3o para o hist\xF3rico como j\xE1 publicados no site e no Atacado. D\xE1 para restaurar um por um depois, se precisar.", confirmar: "Marcar como feito" })) return;
+      s2.mudarVarios(antigos.map((i2) => i2.id), (i2) => ({ status: "feito", feitoEm: i2.respondidoEm || Date.now(), enviadoSite: true, enviadoAtacado: true, visto: true }));
+      ui.aviso(`${antigos.length} ${antigos.length === 1 ? "produto foi" : "produtos foram"} para o hist\xF3rico`);
+    }}><${Ico} n="check"/> ${antigos.length ? `Concluir ${antigos.length} de dias anteriores` : "Nada antigo para concluir"}</button>
       </section>
       <section class="bloco"><h2><${Ico} n="sino"/> Avisos</h2>
         <button class=${cx("chave", som && "on")} role="switch" aria-checked=${som} onClick=${() => {
@@ -2261,7 +2279,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
         semFotoP: it.filter((i2) => i2.status === "respondido" && faltaFoto(i2)).length,
         pendP: it.filter(pendencia).length,
         atrasadas: it.filter(atrasada).length,
-        aguardando: it.filter((i2) => i2.status === "respondido").length,
+        aguardando: it.filter((i2) => i2.status === "respondido" && !i2.enviadoSite && !i2.enviadoAtacado).length,
         hoje: it.filter((i2) => i2.status === "feito" && ehHoje(i2.feitoEm)).length,
         fila: it.filter((i2) => ["rascunho", "pendente", "naosei"].includes(i2.status) && !faltaFoto(i2)).length,
         rascunhos: it.filter((i2) => i2.status === "rascunho").length,
@@ -2358,7 +2376,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
       return () => removeEventListener("keydown", k2);
     }, []);
     const nPend = area === "escritorio" ? n2.pendFotoE : n2.pendP;
-    const contadores = area === "escritorio" ? [["esperando c\xF3digo", n2.espera, "laranja", "espera"], ["pend\xEAncias", n2.pendFotoE, "amarelo", "pend"], ["aguardando publica\xE7\xE3o", n2.aguardando, "azul", "hist"], ["no site hoje", n2.hoje, "verde", "hist"]] : [["aguardando c\xF3digo", it.filter((i2) => i2.status === "pendente").length, "laranja", "espera"], ["c\xF3digos para publicar", n2.codigos, "azul", "codigos"], ["pend\xEAncias", n2.pendP, "amarelo", "pend"], ["no site hoje", n2.hoje, "verde", "hoje"]];
+    const contadores = area === "escritorio" ? [["esperando c\xF3digo", n2.espera, "laranja", "espera"], ["pend\xEAncias", n2.pendFotoE, "amarelo", "pend"], ["aguardando publica\xE7\xE3o", n2.aguardando, "azul", null], ["no site hoje", n2.hoje, "verde", "hist"]] : [["aguardando c\xF3digo", it.filter((i2) => i2.status === "pendente").length, "laranja", "espera"], ["c\xF3digos para publicar", n2.codigos, "azul", "codigos"], ["pend\xEAncias", n2.pendP, "amarelo", "pend"], ["no site hoje", n2.hoje, "verde", "hoje"]];
     return fe`
     ${cortina && fe`<div class="cortina" aria-hidden="true">${[0, 1, 2, 3, 4].map((k2) => fe`<i style=${`animation-delay:${k2 * 70}ms`}></i>`)}<b>Códigos das Fotos</b></div>`}
     ${!s2.online && fe`<div class="faixa faixa-fora"><${Ico} n="wifi" s=${16}/> Este aparelho está sem internet. O que você fizer agora pode não ser salvo.</div>`}
@@ -2388,7 +2406,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     }} title="Sair"><span>${(s2.user.usuario || "?")[0].toUpperCase()}</span><${Ico} n="sair" s=${16}/></button>`}
         </div>
       </header>
-      ${(area === "escritorio" || logado) && fe`<section class="placar" aria-label="Resumo">${contadores.map(([r2, v2, c2, alvo]) => fe`<button class=${cx("placar-item placar-" + c2, tela === alvo && "on")} onClick=${() => ir(alvo)} title=${"Abrir: " + r2}><b><${Rola} v=${v2}/></b><span>${r2}</span><i class="placar-ir"><${Ico} n="seta" s=${16}/></i></button>`)}</section>`}
+      ${(area === "escritorio" || logado) && fe`<section class="placar" aria-label="Resumo">${contadores.map(([r2, v2, c2, alvo]) => !alvo ? fe`<div class=${"placar-item placar-" + c2}><b><${Rola} v=${v2}/></b><span>${r2}</span></div>` : fe`<button class=${cx("placar-item placar-" + c2, tela === alvo && "on")} onClick=${() => ir(alvo)} title=${"Abrir: " + r2}><b><${Rola} v=${v2}/></b><span>${r2}</span><i class="placar-ir"><${Ico} n="seta" s=${16}/></i></button>`)}</section>`}
       ${(area === "escritorio" || logado) && nPend > 0 && tela !== "pend" && fe`<button class="alerta-pend" onClick=${() => ir("pend")}>
         <span class="alerta-pend-ico"><${Ico} n="alerta" s=${20} w=${2}/></span>
         <span class="alerta-pend-txt"><b><${Rola} v=${nPend}/> ${nPend === 1 ? "pend\xEAncia precisa" : "pend\xEAncias precisam"} de atenção</b><small>${[nPend - n2.atrasadas > 0 && `${nPend - n2.atrasadas} sem foto e sem c\xF3digo`, n2.atrasadas > 0 && `${n2.atrasadas} com foto, sem c\xF3digo desde outro dia`].filter(Boolean).join(" \xB7 ")}</small></span>

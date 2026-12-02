@@ -743,3 +743,38 @@ input,select,textarea{font-size:max(16px,1em)}
 @media (max-width:860px){.aba,.aba.on{font-size:9.5px;padding:0 3px;height:58px}.aba-destaque:not(.on),.aba-destaque.on{padding:0 8px}.aba-n{right:2px}}
 @media (max-width:400px){.aba,.aba.on{font-size:9px;padding:0 2px}}
 @media (max-width:860px){.aba,.aba.on{flex:1 1 auto}.aba-nome{overflow:visible}}
+
+/* ---------- códigos recebidos: respiro entre as marcas ---------- */
+.grupo-codigos{margin-bottom:34px}
+.grupo-codigos .grupo-nome{font-size:18px;padding:15px 18px;background:var(--tinta);color:var(--fundo)}
+.grupo-codigos .grupo-nome .fila-qt{background:var(--amarelo);color:#14161c}
+.grupo-codigos .grupo-nome .bt-liso{background:color-mix(in srgb,var(--fundo) 14%,transparent);color:var(--fundo)}
+
+/* ---------- produto em que estou trabalhando ---------- */
+.cartao-codigo{cursor:pointer;transition:background .25s,opacity .3s,transform .4s var(--suave),box-shadow .3s}
+.tela-com-ativo .cartao-codigo:not(.cartao-ativo){opacity:.45}
+.tela-com-ativo .cartao-codigo:not(.cartao-ativo):hover{opacity:.85}
+.grupo-com-ativo{overflow:visible}
+.grupo-com-ativo .grupo-nome{border-radius:var(--r-g) var(--r-g) 0 0}
+.cartao-ativo{background:var(--amarelo-fundo)!important;border-top-color:transparent;border-radius:18px;box-shadow:0 0 0 3px var(--azul),0 22px 44px -18px color-mix(in srgb,var(--azul) 70%,transparent);transform:scale(1.012);z-index:3;padding-top:38px}
+.cartao-ativo + .cartao{border-top-color:transparent}
+.cartao-ativo .ordem{color:var(--azul-txt)}
+.fazendo{position:absolute!important;left:14px;top:9px;display:inline-flex;align-items:center;gap:7px;height:22px;padding:0 10px;border-radius:999px;background:var(--azul);color:#fff;font-size:12px;font-weight:700;z-index:2!important}
+.fazendo i{width:7px;height:7px;border-radius:50%;background:#fff;color:#fff;animation:pulso 1.6s infinite}
+.tela-com-ativo .cartao-codigo:not(.cartao-ativo)>*{opacity:.42;transition:opacity .3s}
+.tela-com-ativo .cartao-codigo:not(.cartao-ativo):hover>*{opacity:.9}
+
+/* ---------- lista: selos nunca por cima da referência ---------- */
+.linha{flex-wrap:wrap;row-gap:6px}
+.linha-txt{flex:1 1 110px;min-width:110px}
+.linha-txt b{white-space:nowrap}
+.linha-fim{flex-wrap:wrap;justify-content:flex-end;margin-left:auto;max-width:100%}
+@media (max-width:860px){.linha-fim{flex-basis:100%;justify-content:flex-start;padding-left:57px;margin-left:0}.linha-fim:empty{display:none}.linha-nf{margin-left:auto}}
+.ficha-cab h2{position:relative;z-index:1}.recado-obs,.falta{margin-top:4px}
+
+/* ---------- históricos: referência com cor viva ---------- */
+.tabela td b,.quadro-txt b,.remessa-item b,.carrossel-txt b{color:var(--azul-txt);font-weight:800}
+.tabela td b{font-size:17px}
+.remessa-item b{font-size:18px}
+.quadro-txt small,.remessa-item small,.tabela small{color:var(--tinta2)}
+.tabela td{color:var(--tinta)}
