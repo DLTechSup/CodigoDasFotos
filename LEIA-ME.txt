@@ -17,6 +17,11 @@ com os produtos que já existem no Supabase. Se quiser testar sem tocar no
 banco, apague os valores de supabaseUrl e supabaseAnonKey: o site passa a
 funcionar em modo local (dados só naquele navegador).
 
+QUEM VÊ O QUÊ
+O endereço normal do site abre só a tela de preencher códigos (sem senha).
+O seu painel abre em  index.html?modo=painel  e pede usuário e senha.
+Guarde esse endereço nos favoritos: ele não aparece na tela de códigos.
+
 ATALHOS
 / busca   ·   ↑ ↓ ou j k navegam na fila   ·   Enter envia o código
 Esc fecha   ·   ← → trocam a foto ampliada   ·   Ctrl+K busca geral

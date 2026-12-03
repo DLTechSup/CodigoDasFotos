@@ -800,3 +800,6 @@ input,select,textarea{font-size:max(16px,1em)}
 .grupo-pend-c .grupo-nome{background:var(--amarelo)}
 .grupo-pend .grupo-nome .fila-qt{background:#14161c;color:#fff}
 @media (max-width:860px){.resumo-pend{grid-template-columns:1fr;gap:8px}.resumo-caixa{grid-template-areas:"ico txt num" "ico acao num";grid-template-columns:auto 1fr auto;padding:12px 14px;gap:2px 12px}.resumo-caixa>b{font-size:30px}.resumo-txt small{display:none}}
+.cartao-codigo .ordem{display:flex;flex-direction:column;align-items:center;line-height:1.05}
+.cartao-codigo .ordem small{font:600 11px var(--texto);color:var(--tinta3);margin-top:3px}
+@media (max-width:860px){.cartao-codigo .ordem{flex-direction:row;align-items:baseline;gap:8px}}

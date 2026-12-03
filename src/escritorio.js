@@ -1,5 +1,5 @@
 // Área do Escritório: quem digita os códigos das fotos. Aberta, sem senha.
-import { html, useState, useEffect, useRef, useMemo, Ico, Rola, Foto, Selo, Etiqueta, Vazio, atrasada, pendencia, rotuloMotivo, temCod, codTxt, cx, pref, porMarca, bate, faltaFoto, valorTxt, dia, hora, diaLongo, ehHoje, useInclina, festa, baixar, norm } from './lib.js';
+import { html, useState, useEffect, useRef, useMemo, Ico, Rola, Foto, Selo, Etiqueta, Vazio, atrasada, pendencia, tipoPend, rotuloMotivo, temCod, codTxt, cx, pref, porMarca, bate, faltaFoto, valorTxt, dia, hora, diaLongo, ehHoje, useInclina, festa, baixar, norm } from './lib.js';
 import { store, useStore } from './store.js';
 import { ui } from './ui.js';
 
@@ -144,9 +144,28 @@ function VisaoGeral({ grupos, novos, abrir, total }) {
   </div>`;
 }
 
+/* ---------- Resumo das pendências, separado pelo que falta ---------- */
+export function ResumoPend({ filtro, setFiltro, irFotos }) {
+  const s = useStore();
+  const n = t => s.itens.filter(i => i.status !== 'rascunho' && tipoPend(i) === t).length;
+  const caixas = [
+    ['fc', 'Faltam fotos e código', 'Não tem as fotos oficiais nem o código.', 'foto'],
+    ['c', 'Falta só o código', 'As fotos estão aqui; o código não veio no mesmo dia.', 'etiqueta'],
+    ['f', 'Faltam só as fotos', 'O código já chegou. Fica na tela “Faltam fotos”.', 'check']
+  ];
+  return html`<div class="resumo-pend">${caixas.map(([t, titulo, texto, ico]) => html`
+    <button class=${cx('resumo-caixa resumo-' + t, filtro === t && 'on')} onClick=${() => t === 'f' ? irFotos() : setFiltro(filtro === t ? '' : t)}>
+      <span class="resumo-ico"><${Ico} n=${ico} s=${18} w=${2}/></span>
+      <b><${Rola} v=${n(t)}/></b>
+      <span class="resumo-txt"><strong>${titulo}</strong><small>${texto}</small></span>
+      <em>${t === 'f' ? 'Abrir' : filtro === t ? 'Mostrando só estes' : 'Filtrar'}</em>
+    </button>`)}</div>`;
+}
+
 /* ---------- Bancada: lista por marca + ficha ---------- */
-function Bancada({ modo, lista, vazio }) {
-  const [sel, setSel] = useState(null);
+function Bancada({ modo, lista: listaTotal, vazio, ir }) {
+  const [sel, setSel] = useState(null), [tipo, setTipo] = useState('');
+  const lista = useMemo(() => tipo ? listaTotal.filter(i => tipoPend(i) === tipo) : listaTotal, [listaTotal, tipo]);
   const [q, setQ] = useState(ui.buscaInicial || '');
   const [fechadas, setFechadas] = useState({});
   const vistoAte = useRef(pref.ler('esc-visto', 0));
@@ -184,7 +203,8 @@ function Bancada({ modo, lista, vazio }) {
     addEventListener('keydown', k); return () => removeEventListener('keydown', k);
   }, [ordem, sel]);
 
-  return html`<div class=${cx('bancada', item && 'bancada-aberta', !lista.length && 'bancada-zerada')}>
+  return html`${modo === 'pend' && html`<${ResumoPend} filtro=${tipo} setFiltro=${t => { setTipo(t); setSel(null); }} irFotos=${() => ir('semfoto')}/>`}
+  <div class=${cx('bancada', item && 'bancada-aberta', !lista.length && 'bancada-zerada')}>
     <aside class="fila">
       <div class="busca"><${Ico} n="busca" s=${16}/><input data-busca placeholder="Buscar marca ou referência" value=${q} onInput=${e => setQ(e.target.value)}/><kbd>/</kbd></div>
       <div class="fila-lista">
@@ -198,7 +218,7 @@ function Bancada({ modo, lista, vazio }) {
               <span class="linha-fim">
                 ${i.nota && html`<span class="selo-obs" title=${'Observação: ' + i.nota}><${Ico} n="alerta" s=${13} w=${2.2}/> obs.</span>`}
                 ${ehNovo(i) && html`<i class="ponto-novo" title="Chegou depois da sua última visita"></i>`}
-                ${atrasada(i) && modo === 'pend' && html`<${Selo} tom="alerta">desde ${dia(chegada(i)).slice(0, 5)}</${Selo}>`}
+                ${atrasada(i) && modo === 'pend' && html`<${Selo} tom="alerta">falta só o código · desde ${dia(chegada(i)).slice(0, 5)}</${Selo}>`}
                 ${faltaFoto(i) && html`<${Selo} tom="alerta">${temCod(i) ? 'falta foto' : 'falta foto e código'}</${Selo}>`}
                 ${temCod(i) ? html`<span class="linha-cod">${codTxt(i)}</span>` : html`<span class="linha-nf">${(i.fotos || []).length} ${(i.fotos || []).length === 1 ? 'foto' : 'fotos'}</span>`}
               </span>
@@ -221,12 +241,13 @@ function Bancada({ modo, lista, vazio }) {
 function Historico() {
   const s = useStore();
   const [q, setQ] = useState(ui.buscaInicial || ''), [marca, setMarca] = useState(''), [periodo, setPeriodo] = useState(30), [sit, setSit] = useState('');
-  const situacao = i => i.status === 'feito' ? 'site' : i.status === 'naosei' ? 'naosei' : 'aguardando';
-  const base = useMemo(() => s.itens.filter(i => ['respondido', 'feito', 'naosei'].includes(i.status)), [s.itens]);
+  const situacao = () => 'site';
+  // só entra no histórico o que já foi feito: marcado como feito, enviado ao site ou enviado ao Atacado
+  const base = useMemo(() => s.itens.filter(i => i.status === 'feito' || i.enviadoSite || i.enviadoAtacado), [s.itens]);
   const marcas = useMemo(() => [...new Set(base.map(i => i.marca))].sort(), [base]);
   const lista = useMemo(() => {
     const corte = periodo ? Date.now() - periodo * 864e5 : 0;
-    return base.filter(i => bate(i, q) && (!marca || i.marca === marca) && (!sit || situacao(i) === sit) && (i.respondidoEm || i.feitoEm || 0) >= corte)
+    return base.filter(i => bate(i, q) && (!marca || i.marca === marca) && (!sit || situacao(i) === sit) && (i.feitoEm || i.respondidoEm || 0) >= corte)
       .sort((a, b) => (b.respondidoEm || 0) - (a.respondidoEm || 0));
   }, [base, q, marca, periodo, sit]);
   const dias = useMemo(() => { const m = new Map(); for (const i of lista) { const k = new Date(i.respondidoEm || i.feitoEm || 0).toDateString(); if (!m.has(k)) m.set(k, []); m.get(k).push(i); } return [...m.values()]; }, [lista]);
@@ -243,10 +264,9 @@ function Historico() {
       <div class="busca"><${Ico} n="busca" s=${16}/><input data-busca placeholder="Buscar referência, marca, código ou observação" value=${q} onInput=${e => setQ(e.target.value)}/><kbd>/</kbd></div>
       <select class="sel" value=${marca} onChange=${e => setMarca(e.target.value)} aria-label="Marca"><option value="">Todas as marcas</option>${marcas.map(m => html`<option value=${m}>${m}</option>`)}</select>
       <div class="segmento" role="group" aria-label="Período">${[[7, '7 dias'], [30, '30 dias'], [90, '90 dias'], [0, 'Tudo']].map(([v, r]) => html`<button class=${periodo === v ? 'on' : ''} onClick=${() => setPeriodo(v)}>${r}</button>`)}</div>
-      <select class="sel" value=${sit} onChange=${e => setSit(e.target.value)} aria-label="Situação"><option value="">Todas as situações</option><option value="aguardando">Aguardando publicação</option><option value="site">No site</option></select>
       <button class="bt bt-contorno" onClick=${csv} disabled=${!lista.length}><${Ico} n="baixar"/> Exportar CSV</button>
     </div>
-    ${!lista.length ? html`<${Vazio} icone="historico" titulo="Nada neste filtro" texto="Mude o período, a marca ou a busca para ver outros códigos enviados."/>` : html`
+    ${!lista.length ? html`<${Vazio} icone="historico" titulo="Nada neste filtro" texto="Aqui só aparecem os produtos já feitos. Mude o período, a marca ou a busca para ver outros."/>` : html`
     <div class="tabela-rolo"><table class="tabela">
       <thead><tr><th></th><th>Marca</th><th>Referência</th><th>Código</th><th>Situação</th><th>Enviado</th><th>No site</th><th>Observação</th></tr></thead>
       ${dias.map(d => html`<tbody key=${d[0].id}>
@@ -255,7 +275,7 @@ function Historico() {
           <td><${Foto} src=${i.fotos && i.fotos[0]} onClick=${() => ui.ampliar(i.fotos, 0, `${i.marca} ${i.ref}`)}/></td>
           <td>${i.marca}</td><td><b>${i.ref}</b></td>
           <td>${temCod(i) ? html`<${Etiqueta} item=${i} onCopiar=${() => ui.aviso('Código copiado')}/>` : '—'}</td>
-          <td><${Selo} tom=${{ site: 'ok', naosei: 'neutro', aguardando: 'azul' }[situacao(i)]}>${rot[situacao(i)]}</${Selo}>${faltaFoto(i) && i.status !== 'feito' && html` <${Selo} tom="alerta">faltam fotos</${Selo}>`}</td>
+          <td><${Selo} tom=${{ site: 'ok', naosei: 'neutro', aguardando: 'azul' }[situacao(i)]}>${rot[situacao(i)]}</${Selo}></td>
           <td class="num">${dia(i.respondidoEm)} <small>${hora(i.respondidoEm)}</small></td>
           <td class="num">${i.feitoEm ? html`${dia(i.feitoEm)} <small>${hora(i.feitoEm)}</small>` : '—'}</td>
           <td class="obs">${i.obs || ''}</td>
@@ -265,7 +285,7 @@ function Historico() {
   </div>`;
 }
 
-export function Escritorio({ tela }) {
+export function Escritorio({ tela, ir }) {
   const s = useStore();
   const listas = useMemo(() => ({
     espera: s.itens.filter(i => (i.status === 'pendente' || i.status === 'naosei') && !faltaFoto(i)),
@@ -274,14 +294,14 @@ export function Escritorio({ tela }) {
   }), [s.itens]);
   const cab = {
     espera: ['Esperando código', 'Abra uma referência, confira as fotos e digite o código.'],
-    semfoto: ['Código ok, faltam fotos', 'Você já informou o código, mas ainda falta foto destas referências.'],
-    pend: ['Pendências', 'Referências sem foto e sem código, e as que têm foto mas estão sem código desde outro dia.'],
-    hist: ['Histórico', 'Todos os códigos já informados. Aqui nada é alterado.']
+    semfoto: ['Faltam só as fotos', 'O código já foi informado. Só aviso: as fotos são confirmadas no painel.'],
+    pend: ['Pendências', 'Tudo o que está parado sem código, separado pelo que falta.'],
+    hist: ['Histórico', 'Só os produtos que já foram feitos e publicados. Aqui nada é alterado.']
   }[tela];
   return html`<div class="tela" key=${tela}>
     <header class="tela-cab"><h1>${cab[0]}</h1><p>${cab[1]}</p></header>
     ${tela === 'hist' ? html`<${Historico}/>`
-      : html`<${Bancada} key=${tela} modo=${tela} lista=${listas[tela]} vazio=${{
+      : html`<${Bancada} key=${tela} modo=${tela} ir=${ir} lista=${listas[tela]} vazio=${{
           espera: { titulo: 'Fila zerada', texto: '' },
           semfoto: { titulo: 'Nenhuma referência com código e sem foto', texto: 'Quando um produto já respondido for marcado com falta de foto, ele aparece aqui.', escolha: 'Escolha uma referência' },
           pend: { titulo: 'Nenhuma pendência', texto: 'Não há referência parada sem foto ou sem código.', escolha: 'Escolha uma pendência' }

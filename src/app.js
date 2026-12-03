@@ -61,13 +61,13 @@ function Ampliacao() {
   </div>`;
 }
 
-function Paleta({ telas, irPara }) {
+function Paleta({ telas, irPara, soCodigos }) {
   const u = useUi(), s = useStore();
   const [q, setQ] = useState(''), [sel, setSel] = useState(0);
   useEffect(() => { if (u.paleta) { setQ(''); setSel(0); } }, [u.paleta]);
   const linhas = useMemo(() => {
     const t = telas.filter(x => !q || x.rotulo.toLowerCase().includes(q.toLowerCase())).map(x => ({ tipo: 'tela', ...x }));
-    const r = q.length > 1 ? s.itens.filter(i => bate(i, q)).slice(0, 7).map(i => ({ tipo: 'ref', item: i })) : [];
+    const r = q.length > 1 ? s.itens.filter(i => bate(i, q) && (soCodigos ? ['pendente', 'naosei'].includes(i.status) || (i.status === 'respondido' && faltaFoto(i)) : true)).slice(0, 7).map(i => ({ tipo: 'ref', item: i })) : [];
     return [...r, ...t];
   }, [q, telas, s.itens, u.paleta]);
   if (!u.paleta) return null;
@@ -156,7 +156,9 @@ function Conexao() {
 function App() {
   const s = useStore(), u = useUi();
   const fixo = useMemo(() => { const m = new URLSearchParams(location.search).get('modo'); return m === 'escritorio' || m === 'codigos' ? 'escritorio' : m === 'painel' ? m : null; }, []);
-  const [area, setArea] = useState(fixo || pref.ler('area', null));
+  const [areaEsc, setArea] = useState(pref.ler('area', null));
+  // quem não está logado só enxerga a tela de preencher códigos; o painel abre por ?modo=painel (com login)
+  const area = fixo || (s.user ? areaEsc : 'escritorio');
   const [telaE, setTelaE] = useState('espera'), [telaP, setTelaP] = useState('codigos');
   const [tema, trocarTema] = useTema();
   const [cortina, setCortina] = useState(true);
@@ -172,7 +174,7 @@ function App() {
       semFotoP: it.filter(i => i.status === 'respondido' && faltaFoto(i)).length,
       pendP: it.filter(pendencia).length,
       atrasadas: it.filter(atrasada).length,
-      aguardando: it.filter(i => i.status === 'respondido').length,
+      aguardando: it.filter(i => i.status === 'respondido' && !i.enviadoSite && !i.enviadoAtacado).length,
       hoje: it.filter(i => i.status === 'feito' && ehHoje(i.feitoEm)).length,
       fila: it.filter(i => ['rascunho', 'pendente', 'naosei'].includes(i.status) && !faltaFoto(i)).length,
       rascunhos: it.filter(i => i.status === 'rascunho').length,
@@ -187,15 +189,14 @@ function App() {
 
   const telasE = [
     { id: 'espera', rotulo: 'Esperando código', curto: 'Esperando código', ico: 'relogio', n: n.espera },
-    { id: 'semfoto', rotulo: 'Código ok, faltam fotos', curto: 'Faltam fotos', ico: 'foto', n: n.semFoto },
-    { id: 'pend', rotulo: 'Pendências', ico: 'alerta', n: n.pendFotoE, alerta: n.pendFotoE > 0 },
-    { id: 'hist', rotulo: 'Histórico', ico: 'historico' }
+    { id: 'semfoto', rotulo: 'Faltam só as fotos', curto: 'Faltam fotos', ico: 'foto', n: n.semFoto },
+    { id: 'pend', rotulo: 'Pendências', ico: 'alerta', n: n.pendFotoE, alerta: n.pendFotoE > 0 }
   ];
   const telasP = [
     { id: 'novo', rotulo: 'Novo produto', curto: 'Novo', ico: 'mais', destaque: true },
     { id: 'espera', rotulo: 'Esperando código', curto: 'Falta preencher', ico: 'relogio', n: n.fila },
     { id: 'codigos', rotulo: 'Códigos recebidos', curto: 'Códigos recebidos', ico: 'etiqueta', n: n.codigos, alerta: n.novos > 0 },
-    { id: 'semfoto', rotulo: 'Código recebido, faltam fotos', curto: 'Faltam fotos', ico: 'foto', n: n.semFotoP, alerta: n.semFotoP > 0 },
+    { id: 'semfoto', rotulo: 'Faltam só as fotos', curto: 'Faltam fotos', ico: 'foto', n: n.semFotoP, alerta: n.semFotoP > 0 },
     { id: 'pend', rotulo: 'Pendências', ico: 'alerta', n: n.pendP, alerta: n.pendP > 0 },
     { id: 'lembretes', rotulo: 'Lembretes do Atacado', curto: 'Atacado', ico: 'sino', n: n.lembretes },
     { id: 'hoje', rotulo: 'Feitos hoje', curto: 'Hoje', ico: 'check', n: n.hoje },
@@ -210,7 +211,7 @@ function App() {
     if (!ehItem) return ir(alvo);
     const i = alvo; ui.buscaInicial = i.ref;
     const destino = area === 'escritorio'
-      ? (i.status === 'pendente' ? (faltaFoto(i) ? 'pend' : 'espera') : i.status === 'respondido' && faltaFoto(i) ? 'semfoto' : 'hist')
+      ? (i.status === 'pendente' || i.status === 'naosei' ? (faltaFoto(i) ? 'pend' : 'espera') : 'semfoto')
       : (i.status === 'feito' ? 'hist' : faltaFoto(i) ? (temCod(i) ? 'semfoto' : 'pend') : i.status === 'respondido' ? (i.enviadoSite && !i.enviadoAtacado ? 'lembretes' : 'codigos') : 'espera');
     transicao(() => (area === 'escritorio' ? setTelaE : setTelaP)(destino));
   };
@@ -246,8 +247,8 @@ function App() {
 
   const nPend = area === 'escritorio' ? n.pendFotoE : n.pendP;
   const contadores = area === 'escritorio'
-    ? [['esperando código', n.espera, 'laranja', 'espera'], ['pendências', n.pendFotoE, 'amarelo', 'pend'], ['aguardando publicação', n.aguardando, 'azul', 'hist'], ['no site hoje', n.hoje, 'verde', 'hist']]
-    : [['aguardando código', it.filter(i => i.status === 'pendente').length, 'laranja', 'espera'], ['códigos para publicar', n.codigos, 'azul', 'codigos'], ['pendências', n.pendP, 'amarelo', 'pend'], ['no site hoje', n.hoje, 'verde', 'hoje']];
+    ? [['esperando código', n.espera, 'laranja', 'espera'], ['faltam só as fotos', n.semFoto, 'azul', 'semfoto'], ['pendências sem código', n.pendFotoE, 'amarelo', 'pend']]
+    : [['aguardando código', it.filter(i => i.status === 'pendente').length, 'laranja', 'espera'], ['códigos para publicar', n.codigos, 'verde', 'codigos'], ['faltam só as fotos', n.semFotoP, 'azul', 'semfoto'], ['pendências sem código', n.pendP, 'amarelo', 'pend']];
 
   return html`
     ${cortina && html`<div class="cortina" aria-hidden="true">${[0, 1, 2, 3, 4].map(k => html`<i style=${`animation-delay:${k * 70}ms`}></i>`)}<b>Códigos das Fotos</b></div>`}
@@ -258,9 +259,9 @@ function App() {
       : !area ? html`<${Entrada} escolher=${escolher} numeros=${n}/>`
       : html`
       <header class="topo">
-        <button class="marca-nome" onClick=${() => !fixo && transicao(() => { setArea(null); pref.gravar('area', null); })} disabled=${!!fixo} title=${fixo ? '' : 'Trocar de área'}><i class="marca-ponto"></i>Códigos das Fotos</button>
+        <button class="marca-nome" onClick=${() => !fixo && s.user && transicao(() => { setArea(null); pref.gravar('area', null); })} disabled=${!!fixo || !s.user} title=${fixo || !s.user ? '' : 'Trocar de área'}><i class="marca-ponto"></i>Códigos das Fotos</button>
         <span class="logo24 logo24-topo" role="img" aria-label="Calçados 24h"><b>Calçados</b><i>24h</i></span>
-        ${!fixo && html`<div class="troca" role="tablist">
+        ${!fixo && s.user && html`<div class="troca" role="tablist">
           <button class=${area === 'escritorio' ? 'on' : ''} onClick=${() => escolher('escritorio')}>Preencher códigos</button>
           <button class=${area === 'painel' ? 'on' : ''} onClick=${() => escolher('painel')}>Meu painel</button>
           <span class="troca-fundo" style=${`transform:translateX(${area === 'painel' ? 100 : 0}%)`}></span></div>`}
@@ -272,10 +273,10 @@ function App() {
           ${logado && html`<button class="usuario" onClick=${async () => { if (await ui.perguntar({ titulo: 'Sair do painel?', texto: `Você está como ${s.user.usuario}.`, confirmar: 'Sair' })) s.sair(); }} title="Sair"><span>${(s.user.usuario || '?')[0].toUpperCase()}</span><${Ico} n="sair" s=${16}/></button>`}
         </div>
       </header>
-      ${(area === 'escritorio' || logado) && html`<section class="placar" aria-label="Resumo">${contadores.map(([r, v, c, alvo]) => html`<button class=${cx('placar-item placar-' + c, tela === alvo && 'on')} onClick=${() => ir(alvo)} title=${'Abrir: ' + r}><b><${Rola} v=${v}/></b><span>${r}</span><i class="placar-ir"><${Ico} n="seta" s=${16}/></i></button>`)}</section>`}
+      ${(area === 'escritorio' || logado) && html`<section class="placar" aria-label="Resumo" style=${`--n:${contadores.length}`}>${contadores.map(([r, v, c, alvo]) => !alvo ? html`<div class=${'placar-item placar-' + c}><b><${Rola} v=${v}/></b><span>${r}</span></div>` : html`<button class=${cx('placar-item placar-' + c, tela === alvo && 'on')} onClick=${() => ir(alvo)} title=${'Abrir: ' + r}><b><${Rola} v=${v}/></b><span>${r}</span><i class="placar-ir"><${Ico} n="seta" s=${16}/></i></button>`)}</section>`}
       ${(area === 'escritorio' || logado) && nPend > 0 && tela !== 'pend' && html`<button class="alerta-pend" onClick=${() => ir('pend')}>
         <span class="alerta-pend-ico"><${Ico} n="alerta" s=${20} w=${2}/></span>
-        <span class="alerta-pend-txt"><b><${Rola} v=${nPend}/> ${nPend === 1 ? 'pendência precisa' : 'pendências precisam'} de atenção</b><small>${[nPend - n.atrasadas > 0 && `${nPend - n.atrasadas} sem foto e sem código`, n.atrasadas > 0 && `${n.atrasadas} com foto, sem código desde outro dia`].filter(Boolean).join(' · ')}</small></span>
+        <span class="alerta-pend-txt"><b><${Rola} v=${nPend}/> ${nPend === 1 ? 'pendência sem código' : 'pendências sem código'}</b><small>${[nPend - n.atrasadas > 0 && `${nPend - n.atrasadas} ${nPend - n.atrasadas === 1 ? 'falta' : 'faltam'} fotos e código`, n.atrasadas > 0 && `${n.atrasadas} com as fotos aqui, ${n.atrasadas === 1 ? 'falta' : 'faltam'} só o código`].filter(Boolean).join(' · ')}</small></span>
         <span class="alerta-pend-ir">Ver pendências <${Ico} n="seta" s=${16}/></span>
       </button>`}
       <main class="palco" key=${area}>
@@ -283,7 +284,7 @@ function App() {
           : logado ? html`<${Painel} tela=${telaP} ir=${ir} n=${n}/>` : html`<${Login}/>`}</${Protecao}>
       </main>
       ${telas.length > 0 && html`<${Doca} telas=${telas.filter(t => !t.fora)} tela=${tela} ir=${ir}/>`}
-      <${Paleta} telas=${telas} irPara=${irPara}/>`}
+      <${Paleta} telas=${telas} irPara=${irPara} soCodigos=${area === 'escritorio'}/>`}
     <${Ampliacao}/><${Dialogo}/><${Avisos}/>`;
 }
 

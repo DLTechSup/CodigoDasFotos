@@ -29,6 +29,8 @@ export const temCod = i => !!(i.codigo || i.codigo2);
 // texto dos códigos: o das cores comuns e, se houver, o do brilhante (dourado, prata, verniz)
 export const codTxt = i => [i.codigo, i.codigo2 && `brilhante ${i.codigo2}`].filter(Boolean).join(' · ');
 export const pendencia = i => atrasada(i) || (faltaFoto(i) && !temCod(i) && ['rascunho', 'pendente', 'naosei'].includes(i.status));
+// tipo de pendência: 'fc' faltam fotos e código · 'c' tem fotos, falta só o código · 'f' tem código, faltam só as fotos
+export const tipoPend = i => i.status === 'feito' ? '' : faltaFoto(i) ? (temCod(i) ? 'f' : 'fc') : atrasada(i) ? 'c' : '';
 export const valorTxt = i => (i.valores || []).filter(Boolean).map(v => /R\$/.test(v) ? v : 'R$ ' + v).join(' · ');
 export const norm = s => (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const bate = (i, q) => !q || norm([i.marca, i.ref, i.codigo, i.codigo2, i.nota, i.obs].join(' ')).includes(norm(q));

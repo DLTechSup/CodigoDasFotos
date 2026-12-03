@@ -1798,13 +1798,23 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     };
     const base = s2.itens.filter((i2) => i2.status === "respondido" && !faltaFoto(i2) && !(i2.enviadoSite && !i2.enviadoAtacado));
     const lista = base.filter((i2) => bate(i2, q2)).sort((a2, b2) => (a2.respondidoEm || 0) - (b2.respondidoEm || 0));
-    const ordem = new Map(base.slice().sort((a2, b2) => (a2.respondidoEm || 0) - (b2.respondidoEm || 0)).map((i2, k2) => [i2.id, k2 + 1]));
+    const ordem = Y(() => {
+      const dias = /* @__PURE__ */ new Map();
+      for (const i2 of s2.itens) if (i2.respondidoEm && temCod(i2)) {
+        const d2 = new Date(i2.respondidoEm).toDateString();
+        if (!dias.has(d2)) dias.set(d2, []);
+        dias.get(d2).push(i2);
+      }
+      const m2 = /* @__PURE__ */ new Map();
+      for (const l2 of dias.values()) l2.sort((a2, b2) => a2.respondidoEm - b2.respondidoEm || String(a2.id).localeCompare(String(b2.id))).forEach((i2, k2) => m2.set(i2.id, k2 + 1));
+      return m2;
+    }, [s2.itens]);
     J(() => () => {
       const ids = store.itens.filter((i2) => i2.status === "respondido" && i2.visto === false).map((i2) => i2.id);
       if (ids.length) store.mudarVarios(ids, { visto: true });
     }, []);
-    const grupos = modo === "marca" ? porMarca(lista).sort((a2, b2) => ordem.get(a2.itens[0].id) - ordem.get(b2.itens[0].id)) : [{ marca: "Ordem de envio", ordem: true, itens: lista }];
-    const textoOrdem = (l2) => l2.map((i2) => `${ordem.get(i2.id)}. ${i2.marca} ${i2.ref} \u2014 ${codTxt(i2)}`).join("\n");
+    const grupos = modo === "marca" ? porMarca(lista).sort((a2, b2) => (a2.itens[0].respondidoEm || 0) - (b2.itens[0].respondidoEm || 0)) : [{ marca: "Ordem de envio", ordem: true, itens: lista }];
+    const textoOrdem = (l2) => l2.map((i2) => `${ordem.get(i2.id) || "-"}. ${i2.marca} ${i2.ref} \u2014 ${codTxt(i2)}`).join("\n");
     const copiarGrupo = async (g2) => {
       await copiar(g2.ordem ? textoOrdem(g2.itens) : `${g2.marca}
 ` + g2.itens.map((i2) => `${i2.ref} \u2014 ${codTxt(i2)}`).join("\n"));
@@ -1815,7 +1825,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
       store.mudarVarios(lista.map((i2) => i2.id), { status: "feito", feitoEm: Date.now(), enviadoSite: true, enviadoAtacado: true, visto: true });
       ui.aviso(`${lista.length} refer\xEAncias foram para o hist\xF3rico`);
     };
-    return fe`<div class=${cx("tela", ativo && lista.some((i2) => i2.id === ativo) && "tela-com-ativo")}><${Cab} titulo="Códigos recebidos" texto="Separados por marca e numerados na ordem em que os códigos foram enviados.">
+    return fe`<div class=${cx("tela", ativo && lista.some((i2) => i2.id === ativo) && "tela-com-ativo")}><${Cab} titulo="Códigos recebidos" texto="Separados por marca. O número é a ordem em que o código foi enviado e não muda quando você dá baixa nos anteriores.">
       <button class="bt bt-contorno" disabled=${!lista.length} onClick=${async () => {
       await copiar(modo === "ordem" ? textoOrdem(lista) : porMarca(lista).map((g2) => `${g2.marca}
 ` + g2.itens.map((i2) => `${i2.ref} \u2014 ${codTxt(i2)}`).join("\n")).join("\n\n"));
@@ -1829,7 +1839,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     ${!lista.length ? fe`<${Vazio} icone="etiqueta" titulo=${base.length ? "Nada encontrado" : "Nenhum c\xF3digo para publicar"} texto=${base.length ? "Tente outra busca." : "Quando o c\xF3digo for preenchido, ele aparece aqui na hora."}/>` : grupos.map((g2) => fe`<section class=${cx("grupo grupo-codigos", ativo && g2.itens.some((i2) => i2.id === ativo) && "grupo-com-ativo")} key=${g2.marca}><h2 class="grupo-nome">${g2.marca}<span class="fila-qt">${g2.itens.length}</span><button class="bt bt-liso bt-p" onClick=${() => copiarGrupo(g2)}><${Ico} n="copiar" s=${15}/> Copiar referência — código</button></h2>
         ${g2.itens.map((i2, k2) => fe`<article class=${cx("cartao cartao-codigo", i2.visto === false && "cartao-novo", ativo === i2.id && "cartao-ativo")} key=${i2.id} style=${`--k:${Math.min(k2, 10)}`} data-brilho onClick=${(e2) => marcar(e2, i2)} aria-current=${ativo === i2.id ? "true" : null}>
           ${ativo === i2.id && fe`<span class="fazendo"><i></i>Fazendo agora</span>`}
-          <span class="ordem" title="Ordem em que o código foi enviado">${ordem.get(i2.id)}º</span>
+          <span class="ordem" title="Ordem em que o código foi enviado naquele dia. O número não muda quando você conclui os anteriores.">${ordem.get(i2.id) || "\u2013"}º${!ehHoje(i2.respondidoEm) && i2.respondidoEm ? fe`<small>${dia(i2.respondidoEm).slice(0, 5)}</small>` : ""}</span>
           <${Miniatura} item=${i2} editavel/>
           <div class="cartao-meio">
             <div class="cartao-linha"><span class="cartao-marca">${i2.marca}</span><${CopiaRef} item=${i2}/>${i2.visto === false && fe`<${Selo} tom="novo">novo</${Selo}>`}<span class="cartao-valor">${valorTxt(i2)}</span><span class="cartao-quando">recebido ${ehHoje(i2.respondidoEm) ? "hoje \xE0s " + hora(i2.respondidoEm) : dia(i2.respondidoEm)}</span></div>

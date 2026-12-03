@@ -1,8 +1,8 @@
 // Meu painel: a loja cadastra, acompanha os códigos e publica no site. Exige login.
-import { html, useState, useEffect, useRef, useMemo, Ico, Rola, Foto, Selo, Etiqueta, Vazio, Letras, cx, pref, porMarca, bate, faltaFoto, atrasada, pendencia, chegouEm, valorTxt, dia, hora, diaHora, diaLongo, ehHoje, copiar, baixar, lerLista, MOTIVOS, JA_TENHO, hojeTxt, rotuloMotivo, temCod, codTxt } from './lib.js';
+import { html, useState, useEffect, useRef, useMemo, Ico, Rola, Foto, Selo, Etiqueta, Vazio, Letras, cx, pref, porMarca, bate, faltaFoto, atrasada, pendencia, tipoPend, chegouEm, valorTxt, dia, hora, diaHora, diaLongo, ehHoje, copiar, baixar, lerLista, MOTIVOS, JA_TENHO, hojeTxt, rotuloMotivo, temCod, codTxt } from './lib.js';
 import { store, useStore } from './store.js';
 import { ui } from './ui.js';
-import { Carrossel } from './escritorio.js';
+import { Carrossel, ResumoPend } from './escritorio.js';
 import { listaPendentes, relatorioCodigos, catalogo } from './imprimir.js';
 
 const ROT = { rascunho: 'Rascunho', pendente: 'Aguardando código', naosei: 'Código não encontrado' };
@@ -224,27 +224,38 @@ function Espera() {
 /* ---------- Códigos recebidos ---------- */
 function Codigos() {
   const s = useStore();
-  const [q, setQ] = useState(ui.buscaInicial || ''), [modo, setModo] = useState(pref.ler('cod-modo', 'ordem'));
+  const [q, setQ] = useState(ui.buscaInicial || ''), [modo, setModo] = useState(pref.ler('cod-vista', 'marca')), [ativo, setAtivo] = useState(pref.ler('cod-ativo', null));
+  // o produto em que você está trabalhando fica marcado até clicar em outro (ou nele de novo)
+  const marcar = (e, i) => { const controle = e.target.closest('button,input,select,label,a'); const novo = ativo === i.id && !controle ? null : i.id; if (novo !== ativo) { setAtivo(novo); pref.gravar('cod-ativo', novo); } };
   const base = s.itens.filter(i => i.status === 'respondido' && !faltaFoto(i) && !(i.enviadoSite && !i.enviadoAtacado));
   const lista = base.filter(i => bate(i, q)).sort((a, b) => (a.respondidoEm || 0) - (b.respondidoEm || 0));
-  const ordem = new Map(base.slice().sort((a, b) => (a.respondidoEm || 0) - (b.respondidoEm || 0)).map((i, k) => [i.id, k + 1]));
+  // Número fixo de cada código: a posição em que ele foi enviado naquele dia, contando também os que já foram
+  // concluídos. Assim, ao dar baixa no 6º, o seguinte continua sendo o 7º (não "sobe" para 6º).
+  const ordem = useMemo(() => {
+    const dias = new Map();
+    for (const i of s.itens) if (i.respondidoEm && temCod(i)) { const d = new Date(i.respondidoEm).toDateString(); if (!dias.has(d)) dias.set(d, []); dias.get(d).push(i); }
+    const m = new Map();
+    for (const l of dias.values()) l.sort((a, b) => a.respondidoEm - b.respondidoEm || String(a.id).localeCompare(String(b.id))).forEach((i, k) => m.set(i.id, k + 1));
+    return m;
+  }, [s.itens]);
   // o que apareceu como "novo" deixa de ser novo ao sair da tela
   useEffect(() => () => { const ids = store.itens.filter(i => i.status === 'respondido' && i.visto === false).map(i => i.id); if (ids.length) store.mudarVarios(ids, { visto: true }); }, []);
-  const grupos = modo === 'marca' ? porMarca(lista) : [{ marca: 'Ordem de envio', ordem: true, itens: lista }];
-  const textoOrdem = l => l.map(i => `${ordem.get(i.id)}. ${i.marca} ${i.ref} — ${codTxt(i)}`).join('\n');
+  const grupos = modo === 'marca' ? porMarca(lista).sort((a, b) => (a.itens[0].respondidoEm || 0) - (b.itens[0].respondidoEm || 0)) : [{ marca: 'Ordem de envio', ordem: true, itens: lista }];
+  const textoOrdem = l => l.map(i => `${ordem.get(i.id) || '-'}. ${i.marca} ${i.ref} — ${codTxt(i)}`).join('\n');
   const copiarGrupo = async g => { await copiar(g.ordem ? textoOrdem(g.itens) : `${g.marca}\n` + g.itens.map(i => `${i.ref} — ${codTxt(i)}`).join('\n')); ui.aviso(`${g.itens.length} ${g.itens.length === 1 ? 'código copiado' : 'códigos copiados'} de ${g.marca}`); };
   const todosFeito = async () => {
     if (!await ui.perguntar({ titulo: `Marcar ${lista.length} como feito?`, texto: 'Tudo o que está nesta tela vai para o histórico como publicado no site e no Atacado.', confirmar: 'Marcar todos como feito' })) return;
     store.mudarVarios(lista.map(i => i.id), { status: 'feito', feitoEm: Date.now(), enviadoSite: true, enviadoAtacado: true, visto: true }); ui.aviso(`${lista.length} referências foram para o histórico`);
   };
-  return html`<div class="tela"><${Cab} titulo="Códigos recebidos" texto="Numerados na ordem em que os códigos foram enviados. Faça nessa ordem e marque como feito.">
+  return html`<div class=${cx('tela', ativo && lista.some(i => i.id === ativo) && 'tela-com-ativo')}><${Cab} titulo="Códigos recebidos" texto="Separados por marca. O número é a ordem em que o código foi enviado e não muda quando você dá baixa nos anteriores.">
       <button class="bt bt-contorno" disabled=${!lista.length} onClick=${async () => { await copiar(modo === 'ordem' ? textoOrdem(lista) : porMarca(lista).map(g => `${g.marca}\n` + g.itens.map(i => `${i.ref} — ${codTxt(i)}`).join('\n')).join('\n\n')); ui.aviso('Lista completa copiada'); }}><${Ico} n="copiar"/> Copiar todos</button>
       <button class="bt bt-cheio" disabled=${!lista.length} onClick=${todosFeito}><${Ico} n="check"/> Marcar todos como feito</button></${Cab}>
-    <div class="barra"><div class="segmento">${[['ordem', 'Ordem de envio'], ['marca', 'Por marca']].map(([v, r]) => html`<button class=${modo === v ? 'on' : ''} onClick=${() => { setModo(v); pref.gravar('cod-modo', v); }}>${r}</button>`)}</div><${Busca} q=${q} setQ=${setQ}/></div>
+    <div class="barra"><div class="segmento">${[['marca', 'Por marca'], ['ordem', 'Ordem de envio']].map(([v, r]) => html`<button class=${modo === v ? 'on' : ''} onClick=${() => { setModo(v); pref.gravar('cod-vista', v); }}>${r}</button>`)}</div><${Busca} q=${q} setQ=${setQ}/></div>
     ${!lista.length ? html`<${Vazio} icone="etiqueta" titulo=${base.length ? 'Nada encontrado' : 'Nenhum código para publicar'} texto=${base.length ? 'Tente outra busca.' : 'Quando o código for preenchido, ele aparece aqui na hora.'}/>`
-      : grupos.map(g => html`<section class="grupo" key=${g.marca}><h2 class="grupo-nome">${g.marca}<span class="fila-qt">${g.itens.length}</span><button class="bt bt-liso bt-p" onClick=${() => copiarGrupo(g)}><${Ico} n="copiar" s=${15}/> Copiar referência — código</button></h2>
-        ${g.itens.map((i, k) => html`<article class=${cx('cartao cartao-codigo', i.visto === false && 'cartao-novo')} key=${i.id} style=${`--k:${Math.min(k, 10)}`} data-brilho>
-          <span class="ordem" title="Ordem em que o código foi enviado">${ordem.get(i.id)}º</span>
+      : grupos.map(g => html`<section class=${cx('grupo grupo-codigos', ativo && g.itens.some(i => i.id === ativo) && 'grupo-com-ativo')} key=${g.marca}><h2 class="grupo-nome">${g.marca}<span class="fila-qt">${g.itens.length}</span><button class="bt bt-liso bt-p" onClick=${() => copiarGrupo(g)}><${Ico} n="copiar" s=${15}/> Copiar referência — código</button></h2>
+        ${g.itens.map((i, k) => html`<article class=${cx('cartao cartao-codigo', i.visto === false && 'cartao-novo', ativo === i.id && 'cartao-ativo')} key=${i.id} style=${`--k:${Math.min(k, 10)}`} data-brilho onClick=${e => marcar(e, i)} aria-current=${ativo === i.id ? 'true' : null}>
+          ${ativo === i.id && html`<span class="fazendo"><i></i>Fazendo agora</span>`}
+          <span class="ordem" title="Ordem em que o código foi enviado naquele dia. O número não muda quando você conclui os anteriores.">${ordem.get(i.id) || '–'}º${!ehHoje(i.respondidoEm) && i.respondidoEm ? html`<small>${dia(i.respondidoEm).slice(0, 5)}</small>` : ''}</span>
           <${Miniatura} item=${i} editavel/>
           <div class="cartao-meio">
             <div class="cartao-linha"><span class="cartao-marca">${i.marca}</span><${CopiaRef} item=${i}/>${i.visto === false && html`<${Selo} tom="novo">novo</${Selo}>`}<span class="cartao-valor">${valorTxt(i)}</span><span class="cartao-quando">recebido ${ehHoje(i.respondidoEm) ? 'hoje às ' + hora(i.respondidoEm) : dia(i.respondidoEm)}</span></div>
@@ -264,24 +275,27 @@ function Codigos() {
 }
 
 /* ---------- Pendências de foto ---------- */
-function Pendencias({ tipo }) {
+function Pendencias({ tipo, ir }) {
   const s = useStore();
-  const [q, setQ] = useState(ui.buscaInicial || '');
+  const [q, setQ] = useState(ui.buscaInicial || ''), [filtro, setFiltro] = useState('');
   const soFoto = tipo === 'semfoto';
   const base = soFoto ? s.itens.filter(i => i.status === 'respondido' && faltaFoto(i)) : s.itens.filter(pendencia);
-  const lista = base.filter(i => bate(i, q));
+  const lista = base.filter(i => bate(i, q) && (soFoto || !filtro || tipoPend(i) === filtro));
+  // em Pendências os produtos ficam separados pelo que falta; em Faltam fotos, por marca
+  const secoes = soFoto ? porMarca(lista) : [['fc', 'Faltam fotos e código'], ['c', 'Falta só o código (as fotos estão aqui)']].map(([t, nome]) => ({ marca: nome, tipo: t, itens: lista.filter(i => tipoPend(i) === t) })).filter(g => g.itens.length);
   const rotulo = i => atrasada(i) ? ['Tenho as fotos · falta o código', 'alerta'] : temCod(i) ? ['Código recebido · faltam as fotos', 'azul'] : ['Faltam as fotos e o código', 'alerta'];
   const recebi = i => { store.mudar(i.id, { motivoFoto: '', notaPainel: '', fotosEnviadas: false, conferidoNaoRecebido: false }); ui.aviso(temCod(i) ? `${i.ref} foi para Códigos recebidos` : `${i.ref} voltou para Esperando código`); };
-  return html`<div class="tela"><${Cab} titulo=${soFoto ? 'Código recebido, faltam fotos' : 'Pendências'} texto=${soFoto ? 'O código já chegou, mas ainda faltam as fotos oficiais para publicar.' : 'Sem foto e sem código, ou com foto mas sem código desde outro dia.'}>
+  return html`<div class="tela"><${Cab} titulo=${soFoto ? 'Faltam só as fotos' : 'Pendências'} texto=${soFoto ? 'O código já chegou, mas ainda faltam as fotos oficiais para publicar. Quando receber, confirme aqui.' : 'Tudo o que está parado sem código, separado pelo que falta.'}>
       <button class="bt bt-contorno" disabled=${!lista.length} onClick=${() => popup(listaPendentes(lista, soFoto ? 'código recebido, faltam fotos' : 'pendências'))}><${Ico} n="lista"/> Lista</button>
       <button class="bt bt-contorno" disabled=${!lista.length} onClick=${() => popup(catalogo(lista, soFoto ? 'Código recebido, faltam fotos' : 'Pendências'))}><${Ico} n="imprimir"/> Relatório com fotos</button></${Cab}>
+    ${!soFoto && html`<${ResumoPend} filtro=${filtro} setFiltro=${setFiltro} irFotos=${() => ir('semfoto')}/>`}
     <div class="barra"><${Busca} q=${q} setQ=${setQ}/></div>
     ${!lista.length ? html`<${Vazio} icone="foto" titulo=${base.length ? 'Nada encontrado' : soFoto ? 'Nenhum código esperando foto' : 'Nenhuma pendência'} texto=${base.length ? 'Tente outra busca.' : soFoto ? 'Todos os códigos recebidos já estão com as fotos.' : 'Nada parado sem foto ou sem código.'}/>`
-      : porMarca(lista).map(g => html`<section class="grupo" key=${g.marca}><h2 class="grupo-nome">${g.marca}<span class="fila-qt">${g.itens.length}</span></h2>
+      : secoes.map(g => html`<section class=${cx('grupo', g.tipo && 'grupo-pend grupo-pend-' + g.tipo)} key=${g.marca}><h2 class="grupo-nome">${g.marca}<span class="fila-qt">${g.itens.length}</span></h2>
         ${g.itens.map((i, k) => html`<article class="cartao" key=${i.id} style=${`--k:${Math.min(k, 10)}`}>
           <${Miniatura} item=${i} editavel/>
           <div class="cartao-meio">
-            <div class="cartao-linha"><${CopiaRef} item=${i}/><${Selo} tom=${rotulo(i)[1]}>${rotulo(i)[0]}</${Selo}>${temCod(i) && html`<${Etiqueta} item=${i} onCopiar=${() => ui.aviso('Código copiado')}/>`}</div>
+            <div class="cartao-linha">${!soFoto && html`<span class="cartao-marca">${i.marca}</span>`}<${CopiaRef} item=${i}/><${Selo} tom=${rotulo(i)[1]}>${rotulo(i)[0]}</${Selo}>${temCod(i) && html`<${Etiqueta} item=${i} onCopiar=${() => ui.aviso('Código copiado')}/>`}</div>
             ${atrasada(i) && html`<p class="cartao-obs">Enviado para preencher em ${dia(chegouEm(i))} e ainda sem código.</p>`}
             <div class="cartao-campos"><${SelMotivo} item=${i}/><${Nota} item=${i} campo=${atrasada(i) ? 'nota' : 'notaPainel'} dica=${atrasada(i) ? 'Observação' : 'Sua observação'}/></div>
           </div>
@@ -333,13 +347,15 @@ function Hoje() {
 function Historico() {
   const s = useStore();
   const [modo, setModo] = useState(pref.ler('hist-modo', 'catalogo')), [q, setQ] = useState(ui.buscaInicial || ''), [marca, setMarca] = useState(''), [limite, setLimite] = useState(36), [marcados, setMarcados] = useState(new Set());
-  const base = useMemo(() => s.itens.filter(i => i.status === 'feito').sort((a, b) => (b.feitoEm || 0) - (a.feitoEm || 0)), [s.itens]);
+  const quando = i => i.feitoEm || i.respondidoEm || 0;
+  // só o que já foi feito: marcado como feito, enviado ao site ou enviado ao Atacado
+  const base = useMemo(() => s.itens.filter(i => i.status === 'feito' || i.enviadoSite || i.enviadoAtacado).sort((a, b) => quando(b) - quando(a)), [s.itens]);
   const marcas = useMemo(() => [...new Set(base.map(i => i.marca))].sort(), [base]);
   const lista = base.filter(i => bate(i, q) && (!marca || i.marca === marca));
   const alternar = id => { const n = new Set(marcados); n.has(id) ? n.delete(id) : n.add(id); setMarcados(n); };
   const remessas = useMemo(() => {
     const m = new Map();
-    for (const i of lista) { const k = i.origem === 'lista' ? 'L' + i.data : 'D' + dia(i.feitoEm); if (!m.has(k)) m.set(k, { k, lista: i.origem === 'lista', data: i.origem === 'lista' ? i.data : dia(i.feitoEm), itens: [] }); m.get(k).itens.push(i); }
+    for (const i of lista) { const k = i.origem === 'lista' ? 'L' + i.data : 'D' + dia(quando(i)); if (!m.has(k)) m.set(k, { k, lista: i.origem === 'lista', data: i.origem === 'lista' ? i.data : dia(quando(i)), itens: [] }); m.get(k).itens.push(i); }
     return [...m.values()].map(r => {
       const total = r.lista ? s.itens.filter(i => i.origem === 'lista' && i.data === r.data).length : r.itens.length;
       const fim = s.fins.filter(t => dia(t) === dia(r.itens[0].respondidoEm || r.itens[0].feitoEm)).sort().pop();
@@ -360,7 +376,7 @@ function Historico() {
         <div class="grade">${lista.slice(0, limite).map((i, k) => html`<article class=${cx('quadro', marcados.has(i.id) && 'quadro-marcado')} key=${i.id} style=${`--k:${Math.min(k % 36, 14)}`}>
           <${Foto} src=${i.fotos && i.fotos[0]} onClick=${() => ui.ampliar(i.fotos, 0, `${i.marca} ${i.ref}`)}/>
           <span class="quadro-marca"><${Caixa} ligado=${marcados.has(i.id)} aoMudar=${() => alternar(i.id)}/></span>
-          <div class="quadro-txt"><small>${i.marca} · ${dia(i.feitoEm)}</small><b>${i.ref}</b><${Etiqueta} item=${i} onCopiar=${() => ui.aviso('Código copiado')}/></div>
+          <div class="quadro-txt"><small>${i.marca} · ${dia(quando(i))}</small><b>${i.ref}</b><${Etiqueta} item=${i} onCopiar=${() => ui.aviso('Código copiado')}/></div>
         </article>`)}</div>
         ${lista.length > limite && html`<button class="bt bt-contorno bt-centro" onClick=${() => setLimite(limite + 36)}>Carregar mais (${lista.length - limite} restantes)</button>`}`
       : remessas.map(r => html`<section class="remessa" key=${r.k}>
@@ -380,6 +396,7 @@ function Config() {
   const [u, setU] = useState(''), [p, setP] = useState(''), [erro, setErro] = useState(''), [criando, setCriando] = useState(false);
   const [som, setSom] = useState(pref.ler('som', true)), [perm, setPerm] = useState(typeof Notification === 'undefined' ? 'sem' : Notification.permission);
   const arq = useRef(null);
+  const antigos = s.itens.filter(i => i.status === 'respondido' && temCod(i) && !faltaFoto(i) && i.respondidoEm && !ehHoje(i.respondidoEm));
   useEffect(() => { s.listarAcessos(); }, []);
   const criar = async e => { e.preventDefault(); setCriando(true); const r = await s.criarAcesso(u, p); setCriando(false); setErro(r); if (!r) { setU(''); setP(''); ui.aviso('Acesso criado'); } };
   const importar = async e => {
@@ -404,6 +421,14 @@ function Config() {
         <div class="bloco-acoes"><button class="bt bt-contorno" onClick=${() => { baixar(`backup-codigos-${new Date().toISOString().slice(0, 10)}.json`, s.backup(), 'application/json'); ui.aviso(`Backup exportado com ${s.itens.length} produtos`); }}><${Ico} n="baixar"/> Exportar backup</button>
           <button class="bt bt-liso" onClick=${() => arq.current.click()}>Importar backup</button><input type="file" accept=".json,application/json" hidden ref=${arq} onChange=${importar}/></div>
       </section>
+      <section class="bloco"><h2><${Ico} n="check"/> Concluir códigos antigos</h2>
+        <p>Marca como feito (site e Atacado) tudo o que recebeu código <b>antes de hoje</b> e ainda aparece como aguardando publicação. Os de hoje não são alterados.</p>
+        <button class="bt bt-contorno" disabled=${!antigos.length} onClick=${async () => {
+          if (!await ui.perguntar({ titulo: `Marcar ${antigos.length} ${antigos.length === 1 ? 'produto antigo' : 'produtos antigos'} como feito?`, texto: 'Eles saem de Códigos recebidos e vão para o histórico como já publicados no site e no Atacado. Dá para restaurar um por um depois, se precisar.', confirmar: 'Marcar como feito' })) return;
+          s.mudarVarios(antigos.map(i => i.id), i => ({ status: 'feito', feitoEm: i.respondidoEm || Date.now(), enviadoSite: true, enviadoAtacado: true, visto: true }));
+          ui.aviso(`${antigos.length} ${antigos.length === 1 ? 'produto foi' : 'produtos foram'} para o histórico`);
+        }}><${Ico} n="check"/> ${antigos.length ? `Concluir ${antigos.length} de dias anteriores` : 'Nada antigo para concluir'}</button>
+      </section>
       <section class="bloco"><h2><${Ico} n="sino"/> Avisos</h2>
         <button class=${cx('chave', som && 'on')} role="switch" aria-checked=${som} onClick=${() => { pref.gravar('som', !som); setSom(!som); }}><i></i> Som ao chegar código novo</button>
         ${perm === 'default' && html`<button class="bt bt-contorno" onClick=${async () => setPerm(await Notification.requestPermission())}>Ativar notificações do navegador</button>`}
@@ -418,5 +443,5 @@ function Config() {
 }
 
 export function Painel({ tela, ir }) {
-  return { novo: html`<${Novo} ir=${ir}/>`, espera: html`<${Espera} key="e"/>`, codigos: html`<${Codigos} key="c"/>`, semfoto: html`<${Pendencias} key="sf" tipo="semfoto"/>`, pend: html`<${Pendencias} key="p" tipo="pend"/>`, lembretes: html`<${Lembretes}/>`, hoje: html`<${Hoje}/>`, hist: html`<${Historico} key="h"/>`, config: html`<${Config}/>` }[tela];
+  return { novo: html`<${Novo} ir=${ir}/>`, espera: html`<${Espera} key="e"/>`, codigos: html`<${Codigos} key="c"/>`, semfoto: html`<${Pendencias} key="sf" tipo="semfoto" ir=${ir}/>`, pend: html`<${Pendencias} key="p" tipo="pend" ir=${ir}/>`, lembretes: html`<${Lembretes}/>`, hoje: html`<${Hoje}/>`, hist: html`<${Historico} key="h"/>`, config: html`<${Config}/>` }[tela];
 }
