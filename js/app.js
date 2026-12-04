@@ -369,6 +369,7 @@
   var codTxt = (i2) => [i2.codigo, i2.codigo2 && `brilhante ${i2.codigo2}`].filter(Boolean).join(" \xB7 ");
   var pendencia = (i2) => atrasada(i2) || faltaFoto(i2) && !temCod(i2) && ["rascunho", "pendente", "naosei"].includes(i2.status);
   var tipoPend = (i2) => i2.status === "feito" ? "" : faltaFoto(i2) ? temCod(i2) ? "f" : "fc" : atrasada(i2) ? "c" : "";
+  var faltaCor = (i2) => i2.status === "feito" && !!(i2.faltaCor || "").trim();
   var valorTxt = (i2) => (i2.valores || []).filter(Boolean).map((v2) => /R\$/.test(v2) ? v2 : "R$ " + v2).join(" \xB7 ");
   var norm = (s2) => (s2 || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   var bate = (i2, q2) => !q2 || norm([i2.marca, i2.ref, i2.codigo, i2.codigo2, i2.nota, i2.obs].join(" ")).includes(norm(q2));
@@ -440,6 +441,7 @@
     sair: "M8 4H5.5A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8m4.5-9.5L16 10l-3.5 3.5M16 10H8",
     imprimir: "M6 7V3.5h8V7M6 14H4.5A1.5 1.5 0 0 1 3 12.5v-4A1.5 1.5 0 0 1 4.5 7h11A1.5 1.5 0 0 1 17 8.5v4a1.5 1.5 0 0 1-1.5 1.5H14m-8-2.5h8v5H6v-5Z",
     baixar: "M10 3.5v9m-3.5-3.5L10 12.5 13.5 9M4 15.5h12",
+    cores: "M10 3c2.8 3.2 4.8 5.6 4.8 8a4.8 4.8 0 0 1-9.6 0c0-2.4 2-4.8 4.8-8Zm-2.2 8.4a2.3 2.3 0 0 0 1.6 2.1",
     lista: "M7 5.5h10M7 10h10M7 14.5h10M3.5 5.5h.01M3.5 10h.01M3.5 14.5h.01",
     grade: "M3.5 3.5h5.5v5.5H3.5V3.5Zm7.5 0h5.5v5.5H11V3.5ZM3.5 11h5.5v5.5H3.5V11Zm7.5 0h5.5v5.5H11V11Z",
     sol: "M10 13.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM10 2.5v1.8m0 11.4v1.8M2.5 10h1.8m11.4 0h1.8M4.7 4.7 6 6m8 8 1.3 1.3m0-10.6L14 6m-8 8-1.3 1.3",
@@ -1471,6 +1473,7 @@ h1{font-size:22px;margin:0;letter-spacing:-.02em}header p{margin:0;color:#5b6170
 h2{font-size:13px;margin:20px 0 6px;padding:5px 9px;background:#14161c;color:#fff;display:inline-block;border-radius:4px;break-after:avoid}
 table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #dfe2e8;vertical-align:top}
 th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{background:linear-gradient(110deg,#e9c46a,#fff3c4 45%,#d4a017)}.cod{font-weight:800;font-size:15px;background:#ffd23f;padding:1px 8px;border-radius:3px;display:inline-block}
+.falta{font-weight:700;font-size:14px;background:#fff4c7;border-left:4px solid #ff6a1a}
 .mini{width:54px;height:54px;object-fit:cover;border-radius:6px;display:block;background:#eef0f4;border:1px solid #dfe2e8}td.f{width:66px;padding-right:4px}td{vertical-align:middle}
 .logo{font:italic 900 19px/1 'Arial Black',Arial,sans-serif;letter-spacing:-.03em;color:#111}.logo i{color:#e0161b}
 .grade{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;break-after:page}.grade:last-child{break-after:auto}
@@ -1490,6 +1493,10 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
   function listaPendentes(itens, filtro) {
     const corpo = porMarca(itens).map((g2) => `<h2>${esc(g2.marca)} \xB7 ${g2.itens.length}</h2><table><tr><th></th><th>Refer\xEAncia</th><th>Situa\xE7\xE3o</th><th>Fotos</th><th>C\xF3digo</th><th>Observa\xE7\xE3o</th></tr>${g2.itens.map((i2) => `<tr><td class="f">${mini(i2)}</td><td><b>${esc(i2.ref)}</b></td><td>${ROT[i2.status]}</td><td>${esc(rotuloMotivo(i2.motivoFoto || JA_TENHO))}</td><td>${temCod(i2) ? cods(i2) : "Falta c\xF3digo"}</td><td>${esc(i2.nota || i2.notaPainel || "")}</td></tr>`).join("")}</table>`).join("");
     return abrir("Lista de fotos pendentes", `${itens.length} refer\xEAncias${filtro ? " \xB7 " + filtro : ""}`, corpo || "<p>Nenhuma refer\xEAncia neste filtro.</p>");
+  }
+  function relatorioCores(itens) {
+    const corpo = porMarca(itens).map((g2) => `<h2>${esc(g2.marca)} \xB7 ${g2.itens.length}</h2><table><tr><th></th><th>Refer\xEAncia</th><th>C\xF3digo</th><th>O que falta</th><th>No site desde</th></tr>${g2.itens.map((i2) => `<tr><td class="f">${mini(i2)}</td><td><b>${esc(i2.ref)}</b></td><td>${cods(i2) || "\u2014"}</td><td class="falta">${esc(i2.faltaCor || "")}</td><td>${dia(i2.feitoEm || i2.respondidoEm)}</td></tr>`).join("")}</table>`).join("");
+    return abrir("Produtos no site com cores faltando", `${itens.length} ${itens.length === 1 ? "produto" : "produtos"} \xB7 j\xE1 publicados, aguardando as fotos das cores que faltam`, corpo || "<p>Nenhum produto com cor faltando.</p>");
   }
   function relatorioCodigos(itens, titulo = "C\xF3digos preenchidos") {
     const corpo = porMarca(itens).map((g2) => `<h2>${esc(g2.marca)} \xB7 ${g2.itens.length}</h2><table><tr><th></th><th>Refer\xEAncia</th><th>C\xF3digo</th><th>C\xF3digo recebido</th><th>No site</th><th>Observa\xE7\xE3o</th></tr>${g2.itens.map((i2) => `<tr><td class="f">${mini(i2)}</td><td><b>${esc(i2.ref)}</b></td><td>${cods(i2) || "\u2014"}</td><td>${dia(i2.respondidoEm)}</td><td>${i2.feitoEm ? dia(i2.feitoEm) + " " + hora(i2.feitoEm) : "\u2014"}</td><td>${esc(i2.obs || "")}</td></tr>`).join("")}</table>`).join("");
@@ -1526,6 +1533,25 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
   function marcarAtacado(i2, ligado) {
     if (ligado) return concluir(i2, { enviadoSite: true, enviadoAtacado: true });
     store.mudar(i2.id, { enviadoAtacado: false });
+  }
+  async function marcarCores(i2) {
+    const feito = i2.status === "feito";
+    const r2 = await ui.perguntar({
+      titulo: feito ? "Quais cores faltam?" : "J\xE1 est\xE1 no site, mas faltam cores?",
+      texto: `${i2.marca} \xB7 ${i2.ref}${feito ? "" : " \u2014 vai para o hist\xF3rico como publicado e fica guardado em \u201CFaltam cores\u201D."}`,
+      confirmar: feito ? "Salvar" : "Concluir com cores faltando",
+      campos: [{ nome: "falta", rotulo: "O que falta (cores ou fotos de alguma cor)", valor: i2.faltaCor || "", dica: "Ex.: faltam as fotos da cor caramelo e da preta" }]
+    });
+    if (!r2) return;
+    const txt = (r2.falta || "").trim();
+    if (!txt) return ui.aviso("Escreva quais cores faltam para o produto ficar guardado.", "erro");
+    if (feito) {
+      store.mudar(i2.id, { faltaCor: txt, faltaCorEm: i2.faltaCorEm || Date.now() });
+      ui.aviso("Anotado em \u201CFaltam cores\u201D");
+    } else {
+      store.mudar(i2.id, { status: "feito", feitoEm: Date.now(), enviadoSite: true, enviadoAtacado: true, visto: true, faltaCor: txt, faltaCorEm: Date.now() });
+      ui.aviso(`${i2.marca} ${i2.ref} conclu\xEDdo e guardado em \u201CFaltam cores\u201D`);
+    }
   }
   async function excluir(itens, texto) {
     if (!itens.length) return false;
@@ -1853,6 +1879,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
             <${Caixa} ligado=${i2.enviadoSite} aoMudar=${(v2) => marcarSite(i2, v2)}>Enviado ao site</${Caixa}>
             <${Caixa} ligado=${i2.enviadoAtacado} aoMudar=${(v2) => marcarAtacado(i2, v2)}>Enviado ao Atacado</${Caixa}>
             <button class="bt bt-cheio" onClick=${() => concluir(i2)}><${Ico} n="check"/> Feito</button>
+            <button class="bt bt-liso bt-p" onClick=${() => marcarCores(i2)} title="Já está no site, mas ficou faltando alguma cor"><${Ico} n="cores" s=${16}/> Feito, mas faltam cores</button>
           </div>
         </article>`)}</section>`)}
   </div>`;
@@ -1900,6 +1927,31 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
         </article>`)}</div>`}
   </div>`;
   }
+  function Cores() {
+    const s2 = useStore();
+    const [q2, setQ] = G(ui.buscaInicial || "");
+    const base = s2.itens.filter(faltaCor).sort((a2, b2) => (a2.faltaCorEm || a2.feitoEm || 0) - (b2.faltaCorEm || b2.feitoEm || 0));
+    const lista = base.filter((i2) => bate(i2, q2) || q2 && (i2.faltaCor || "").toLowerCase().includes(q2.toLowerCase()));
+    const chegou = async (i2) => {
+      if (!await ui.perguntar({ titulo: "As cores que faltavam j\xE1 est\xE3o no site?", texto: `${i2.marca} \xB7 ${i2.ref} \u2014 \u201C${i2.faltaCor}\u201D. O produto sai desta lista e continua no hist\xF3rico.`, confirmar: "Sim, est\xE1 completo" })) return;
+      const antes = i2.faltaCor;
+      store.mudar(i2.id, { faltaCor: "", faltaCorEm: null });
+      ui.aviso(`${i2.marca} ${i2.ref} est\xE1 completo`, "ok", { rotulo: "Desfazer", fn: () => store.mudar(i2.id, { faltaCor: antes, faltaCorEm: Date.now() }) });
+    };
+    return fe`<div class="tela"><${Cab} titulo="No site, faltam cores" texto="Produtos que você já publicou, mas ficou faltando alguma cor. Use o relatório para mostrar o que falta.">
+      <button class="bt bt-cheio" disabled=${!lista.length} onClick=${() => popup(relatorioCores(lista))}><${Ico} n="imprimir"/> Relatório do que falta</button></${Cab}>
+    <div class="barra"><${Busca} q=${q2} setQ=${setQ} dica="Buscar marca, referência ou cor"/></div>
+    ${!lista.length ? fe`<${Vazio} icone="cores" titulo=${base.length ? "Nada encontrado" : "Nenhum produto com cor faltando"} texto=${base.length ? "Tente outra busca." : "Para guardar um aqui, use \u201CFeito, mas faltam cores\u201D em C\xF3digos recebidos, ou o bot\xE3o de gota em Feitos hoje e no Hist\xF3rico."}/>` : porMarca(lista).map((g2) => fe`<section class="grupo grupo-cores" key=${g2.marca}><h2 class="grupo-nome">${g2.marca}<span class="fila-qt">${g2.itens.length}</span></h2>
+        ${g2.itens.map((i2, k2) => fe`<article class="cartao" key=${i2.id} style=${`--k:${Math.min(k2, 10)}`}>
+          <${Miniatura} item=${i2} editavel/>
+          <div class="cartao-meio">
+            <div class="cartao-linha"><${CopiaRef} item=${i2}/><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/><span class="cartao-quando">no site desde ${ehHoje(i2.feitoEm) ? "hoje" : dia(i2.feitoEm || i2.respondidoEm)}</span></div>
+            <button class="falta-cor" onClick=${() => marcarCores(i2)} title="Editar o que falta"><span><${Ico} n="cores" s=${18} w=${2}/></span><div><b>Falta</b><p>${i2.faltaCor}</p></div><${Ico} n="lapis" s=${15}/></button>
+          </div>
+          <div class="cartao-acoes"><button class="bt bt-contorno bt-p" onClick=${() => chegou(i2)}><${Ico} n="check" s=${16}/> Cores completas</button></div>
+        </article>`)}</section>`)}
+  </div>`;
+  }
   function Hoje() {
     const s2 = useStore();
     const [marca, setMarca] = G("");
@@ -1918,7 +1970,9 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
           <${Foto} src=${i2.fotos && i2.fotos[0]} onClick=${() => ui.ampliar(i2.fotos, 0, `${i2.marca} ${i2.ref}`)}/>
           <div class="quadro-txt"><small>${i2.marca} · ${hora(i2.feitoEm)}</small><b>${i2.ref}</b><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/></div>
           <div class="quadro-caixas"><${Caixa} ligado=${i2.enviadoSite} aoMudar=${(v2) => store.mudar(i2.id, { enviadoSite: v2 })}>Site</${Caixa}><${Caixa} ligado=${i2.enviadoAtacado} aoMudar=${(v2) => store.mudar(i2.id, { enviadoAtacado: v2 })}>Atacado</${Caixa}></div>
-          <div class="quadro-acoes"><button class="bt-ico" title="Baixar fotos" aria-label="Baixar fotos" onClick=${() => baixarFotos(i2)}><${Ico} n="baixar"/></button>
+          ${faltaCor(i2) && fe`<p class="quadro-falta"><${Ico} n="cores" s=${14}/> ${i2.faltaCor}</p>`}
+          <div class="quadro-acoes"><button class=${cx("bt-ico", faltaCor(i2) && "bt-ico-cor")} title=${faltaCor(i2) ? "Editar as cores que faltam" : "Marcar que faltam cores"} aria-label="Faltam cores" onClick=${() => marcarCores(i2)}><${Ico} n="cores"/></button>
+            <button class="bt-ico" title="Baixar fotos" aria-label="Baixar fotos" onClick=${() => baixarFotos(i2)}><${Ico} n="baixar"/></button>
             <button class="bt-ico" title="Restaurar para Códigos recebidos" aria-label="Restaurar" onClick=${() => restaurar(i2)}><${Ico} n="desfazer"/></button>
             <button class="bt-ico bt-ico-perigo" title="Apagar" aria-label="Apagar" onClick=${() => excluir([i2])}><${Ico} n="lixo"/></button></div>
         </article>`)}</div>`}
@@ -1966,6 +2020,8 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
           <${Foto} src=${i2.fotos && i2.fotos[0]} onClick=${() => ui.ampliar(i2.fotos, 0, `${i2.marca} ${i2.ref}`)}/>
           <span class="quadro-marca"><${Caixa} ligado=${marcados.has(i2.id)} aoMudar=${() => alternar(i2.id)}/></span>
           <div class="quadro-txt"><small>${i2.marca} · ${dia(quando(i2))}</small><b>${i2.ref}</b><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/></div>
+          ${faltaCor(i2) && fe`<p class="quadro-falta"><${Ico} n="cores" s=${14}/> ${i2.faltaCor}</p>`}
+          ${i2.status === "feito" && fe`<div class="quadro-acoes"><button class=${cx("bt bt-liso bt-p", faltaCor(i2) && "bt-cor")} onClick=${() => marcarCores(i2)}><${Ico} n="cores" s=${15}/> ${faltaCor(i2) ? "Editar cores que faltam" : "Faltam cores"}</button></div>`}
         </article>`)}</div>
         ${lista.length > limite && fe`<button class="bt bt-contorno bt-centro" onClick=${() => setLimite(limite + 36)}>Carregar mais (${lista.length - limite} restantes)</button>`}` : remessas.map((r2) => fe`<section class="remessa" key=${r2.k}>
           <header><div><h2>${r2.lista ? `Fotos adicionadas em ${r2.data}` : `Cadastros de ${r2.data}`}</h2>
@@ -2065,7 +2121,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     </div></div>`;
   }
   function Painel({ tela, ir }) {
-    return { novo: fe`<${Novo} ir=${ir}/>`, espera: fe`<${Espera} key="e"/>`, codigos: fe`<${Codigos} key="c"/>`, semfoto: fe`<${Pendencias} key="sf" tipo="semfoto" ir=${ir}/>`, pend: fe`<${Pendencias} key="p" tipo="pend" ir=${ir}/>`, lembretes: fe`<${Lembretes}/>`, hoje: fe`<${Hoje}/>`, hist: fe`<${Historico2} key="h"/>`, config: fe`<${Config}/>` }[tela];
+    return { novo: fe`<${Novo} ir=${ir}/>`, espera: fe`<${Espera} key="e"/>`, codigos: fe`<${Codigos} key="c"/>`, semfoto: fe`<${Pendencias} key="sf" tipo="semfoto" ir=${ir}/>`, pend: fe`<${Pendencias} key="p" tipo="pend" ir=${ir}/>`, lembretes: fe`<${Lembretes}/>`, cores: fe`<${Cores} key="co"/>`, hoje: fe`<${Hoje}/>`, hist: fe`<${Historico2} key="h"/>`, config: fe`<${Config}/>` }[tela];
   }
 
   // entrega/CodigoDasFotos/src/app.js
@@ -2277,7 +2333,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
       const d2 = ref.current, a2 = d2 && d2.querySelector(".aba.on");
       if (a2 && d2.scrollWidth > d2.clientWidth) d2.scrollLeft = a2.offsetLeft - (d2.clientWidth - a2.offsetWidth) / 2;
     }, [tela]);
-    return fe`<nav class="doca" aria-label="Telas" ref=${ref}>${telas.map((t2) => fe`
+    return fe`<nav class=${cx("doca", telas.length > 6 && "doca-muitas")} aria-label="Telas" ref=${ref}>${telas.map((t2) => fe`
     <button class=${cx("aba", t2.id === tela && "on", t2.alerta && "aba-alerta", t2.destaque && "aba-destaque")} onClick=${() => ir(t2.id)} aria-current=${t2.id === tela ? "page" : null} title=${t2.rotulo}>
       <${Ico} n=${t2.ico}/><span class="aba-nome">${t2.curto || t2.rotulo}</span>
       ${t2.n > 0 && fe`<span class="aba-n"><${Rola} v=${t2.n}/></span>`}
@@ -2323,6 +2379,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
         pendFotoP: it.filter((i2) => faltaFoto(i2) && i2.status !== "feito").length,
         conferir: it.filter((i2) => faltaFoto(i2) && i2.fotosEnviadas && i2.status !== "feito").length,
         lembretes: it.filter((i2) => i2.status === "respondido" && i2.enviadoSite && !i2.enviadoAtacado).length,
+        cores: it.filter(faltaCor).length,
         pendTotal: pend.length
       };
     }, [it]);
@@ -2338,6 +2395,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
       { id: "semfoto", rotulo: "Faltam s\xF3 as fotos", curto: "Faltam fotos", ico: "foto", n: n2.semFotoP, alerta: n2.semFotoP > 0 },
       { id: "pend", rotulo: "Pend\xEAncias", ico: "alerta", n: n2.pendP, alerta: n2.pendP > 0 },
       { id: "lembretes", rotulo: "Lembretes do Atacado", curto: "Atacado", ico: "sino", n: n2.lembretes },
+      { id: "cores", rotulo: "No site, faltam cores", curto: "Faltam cores", ico: "cores", n: n2.cores },
       { id: "hoje", rotulo: "Feitos hoje", curto: "Hoje", ico: "check", n: n2.hoje },
       { id: "hist", rotulo: "Hist\xF3rico", ico: "historico" },
       { id: "config", rotulo: "Configura\xE7\xF5es", curto: "Ajustes", ico: "engrenagem", fora: true }
@@ -2354,7 +2412,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
       if (!ehItem) return ir(alvo);
       const i2 = alvo;
       ui.buscaInicial = i2.ref;
-      const destino = area === "escritorio" ? i2.status === "pendente" || i2.status === "naosei" ? faltaFoto(i2) ? "pend" : "espera" : "semfoto" : i2.status === "feito" ? "hist" : faltaFoto(i2) ? temCod(i2) ? "semfoto" : "pend" : i2.status === "respondido" ? i2.enviadoSite && !i2.enviadoAtacado ? "lembretes" : "codigos" : "espera";
+      const destino = area === "escritorio" ? i2.status === "pendente" || i2.status === "naosei" ? faltaFoto(i2) ? "pend" : "espera" : "semfoto" : i2.status === "feito" ? faltaCor(i2) ? "cores" : "hist" : faltaFoto(i2) ? temCod(i2) ? "semfoto" : "pend" : i2.status === "respondido" ? i2.enviadoSite && !i2.enviadoAtacado ? "lembretes" : "codigos" : "espera";
       transicao(() => (area === "escritorio" ? setTelaE : setTelaP)(destino));
     };
     const escolher = (a2) => transicao(() => {

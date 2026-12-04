@@ -803,3 +803,29 @@ input,select,textarea{font-size:max(16px,1em)}
 .cartao-codigo .ordem{display:flex;flex-direction:column;align-items:center;line-height:1.05}
 .cartao-codigo .ordem small{font:600 11px var(--texto);color:var(--tinta3);margin-top:3px}
 @media (max-width:860px){.cartao-codigo .ordem{flex-direction:row;align-items:baseline;gap:8px}}
+
+/* ---------- no site, mas faltam cores ---------- */
+.grupo-cores .grupo-nome{background:var(--tinta);color:var(--fundo);font-size:17px}
+.grupo-cores .grupo-nome .fila-qt{background:var(--amarelo);color:#14161c}
+.falta-cor{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px 10px 10px;border-radius:14px;background:var(--amarelo-fundo);border-left:5px solid var(--laranja);text-align:left;color:var(--tinta3);transition:transform .35s var(--mola),background .2s}
+.falta-cor:hover{transform:translateX(3px);color:var(--tinta)}
+.falta-cor>span{width:36px;height:36px;border-radius:50%;background:var(--laranja);color:#14161c;display:grid;place-items:center;flex:none}
+.falta-cor>div{flex:1;min-width:0}
+.falta-cor b{display:block;font-size:12px;font-weight:700;color:var(--tinta2)}
+.falta-cor p{font:700 17px/1.25 var(--titulo);color:var(--tinta);letter-spacing:-.01em}
+.quadro-falta{display:flex;align-items:flex-start;gap:6px;margin:0 12px 10px;padding:7px 10px;border-radius:10px;background:var(--amarelo-fundo);border-left:4px solid var(--laranja);font-size:13px;font-weight:600;line-height:1.3}
+.quadro-falta svg{margin-top:2px;color:#c2410c}
+.quadro-acoes .bt{margin-right:auto}
+.bt-ico-cor,.bt-cor{background:var(--laranja)!important;color:#14161c!important}
+@media (max-width:860px){.aba,.aba.on{font-size:9px;padding:0 2px;letter-spacing:-.02em}.aba-destaque:not(.on),.aba-destaque.on{padding:0 6px}.doca{padding:5px 3px}}
+/* celular com muitas abas: duas fileiras, para todos os nomes aparecerem inteiros */
+@media (max-width:860px){
+  .doca-muitas{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:5px;overflow:visible;border-radius:20px}
+  .doca-muitas .aba,.doca-muitas .aba.on{height:46px;font-size:10px;padding:0 2px;letter-spacing:0;border-radius:13px;min-width:0}
+  .doca-muitas .aba-destaque:not(.on),.doca-muitas .aba-destaque.on{margin:0;padding:0 2px}
+  .doca-muitas .aba-nome{white-space:nowrap}
+  .doca-muitas .aba-n{right:calc(50% - 26px);top:1px}
+  .doca-muitas ~ .avisos,.avisos{bottom:calc(122px + env(safe-area-inset-bottom))}
+  .palco{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+}
+@media (max-width:860px){.doca-muitas .aba,.doca-muitas .aba.on{height:52px;font-size:9.5px;gap:2px}.doca-muitas .aba-nome{white-space:normal;line-height:1.05;text-align:center}.doca-muitas ~ .avisos,.avisos{bottom:calc(134px + env(safe-area-inset-bottom))}.palco{padding-bottom:calc(160px + env(safe-area-inset-bottom))}}
