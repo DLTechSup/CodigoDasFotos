@@ -1547,6 +1547,12 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     store.mudar(i2.id, { faltaCor: txt, faltaCorEm: i2.faltaCorEm || Date.now() });
     ui.aviso("Guardado em \u201CCom observa\xE7\xE3o\u201D");
   }
+  async function restaurar(i2) {
+    if (await ui.perguntar({ titulo: `Restaurar ${i2.marca} ${i2.ref}?`, texto: "Ela sai do hist\xF3rico e volta para C\xF3digos recebidos.", confirmar: "Restaurar" })) {
+      store.mudar(i2.id, { status: "respondido", feitoEm: null, enviadoSite: false, enviadoAtacado: false, visto: false });
+      ui.aviso("Restaurada para C\xF3digos recebidos");
+    }
+  }
   async function excluir(itens, texto) {
     if (!itens.length) return false;
     const um = itens.length === 1;
@@ -1953,12 +1959,6 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     const [marca, setMarca] = G("");
     const base = s2.itens.filter((i2) => i2.status === "feito" && ehHoje(i2.feitoEm)).sort((a2, b2) => b2.feitoEm - a2.feitoEm);
     const lista = base.filter((i2) => !marca || i2.marca === marca), marcas = [...new Set(base.map((i2) => i2.marca))].sort();
-    const restaurar = async (i2) => {
-      if (await ui.perguntar({ titulo: `Restaurar ${i2.marca} ${i2.ref}?`, texto: "Ela sai do hist\xF3rico e volta para C\xF3digos recebidos.", confirmar: "Restaurar" })) {
-        store.mudar(i2.id, { status: "respondido", feitoEm: null, enviadoSite: false, enviadoAtacado: false, visto: false });
-        ui.aviso("Restaurada para C\xF3digos recebidos");
-      }
-    };
     return fe`<div class="tela"><${Cab} titulo="Feitos hoje" texto=${base.length ? `${base.length} ${base.length === 1 ? "produto conclu\xEDdo" : "produtos conclu\xEDdos"} hoje.` : "O que voc\xEA concluir hoje aparece aqui."}>
       <select class="sel" value=${marca} onChange=${(e2) => setMarca(e2.target.value)} aria-label="Marca"><option value="">Todas as marcas</option>${marcas.map((m2) => fe`<option value=${m2}>${m2}</option>`)}</select>
       <button class="bt bt-contorno" disabled=${!lista.length} onClick=${() => popup(relatorioCodigos(lista, "Feitos hoje"))}><${Ico} n="imprimir"/> Gerar relatório</button></${Cab}>
@@ -2033,7 +2033,8 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
           <span class="quadro-marca"><${Caixa} ligado=${marcados.has(i2.id)} aoMudar=${() => alternar(i2.id)}/></span>
           <div class="quadro-txt"><small>${i2.marca} · ${dia(quando(i2))}</small><b>${i2.ref}</b><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/></div>
           ${faltaCor(i2) && fe`<p class="quadro-falta"><${Ico} n="cores" s=${14}/> ${i2.faltaCor}</p>`}
-          ${fe`<div class="quadro-acoes"><button class=${cx("bt bt-liso bt-p", faltaCor(i2) && "bt-cor")} onClick=${() => marcarCores(i2)}><${Ico} n="cores" s=${15}/> ${faltaCor(i2) ? "Editar observa\xE7\xE3o" : "Colocar observa\xE7\xE3o"}</button></div>`}
+          <div class="quadro-acoes"><button class=${cx("bt bt-liso bt-p", faltaCor(i2) && "bt-cor")} onClick=${() => marcarCores(i2)}><${Ico} n="cores" s=${15}/> ${faltaCor(i2) ? "Editar observa\xE7\xE3o" : "Observa\xE7\xE3o"}</button>
+            ${i2.status === "feito" && fe`<button class="bt bt-liso bt-p" title="Voltar para Códigos recebidos (marcado como feito sem querer)" onClick=${() => restaurar(i2)}><${Ico} n="desfazer" s=${15}/> Restaurar</button>`}</div>
         </article>`)}</div>
         ${lista.length > limite && fe`<button class="bt bt-contorno bt-centro" onClick=${() => setLimite(limite + 36)}>Carregar mais (${lista.length - limite} restantes)</button>`}` : remessas.map((r2) => fe`<section class="remessa" key=${r2.k}>
           <header><div><h2>${r2.lista ? `Fotos adicionadas em ${r2.data}` : `Cadastros de ${r2.data}`}</h2>
@@ -2045,7 +2046,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
       ui.aviso("Remessa copiada");
     }}><${Ico} n="copiar" s=${15}/> Copiar remessa</button>
             <button class="bt-ico bt-ico-perigo" title="Apagar grupo" aria-label="Apagar grupo" onClick=${() => excluir(r2.itens, "O grupo inteiro sai do hist\xF3rico e n\xE3o pode ser recuperado.")}><${Ico} n="lixo"/></button></header>
-          <div class="remessa-itens">${r2.itens.map((i2) => fe`<div class="remessa-item" key=${i2.id}><${Foto} src=${i2.fotos && i2.fotos[0]} onClick=${() => ui.ampliar(i2.fotos, 0, `${i2.marca} ${i2.ref}`)}/><span><small>${i2.marca}</small><b>${i2.ref}</b></span><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/></div>`)}</div>
+          <div class="remessa-itens">${r2.itens.map((i2) => fe`<div class="remessa-item" key=${i2.id}><${Foto} src=${i2.fotos && i2.fotos[0]} onClick=${() => ui.ampliar(i2.fotos, 0, `${i2.marca} ${i2.ref}`)}/><span><small>${i2.marca}</small><b>${i2.ref}</b></span><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/>${i2.status === "feito" && fe`<button class="bt-ico" title="Restaurar para Códigos recebidos" aria-label="Restaurar" onClick=${() => restaurar(i2)}><${Ico} n="desfazer" s=${17}/></button>`}</div>`)}</div>
         </section>`)}
   </div>`;
   }

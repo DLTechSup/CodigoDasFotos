@@ -834,3 +834,4 @@ input,select,textarea{font-size:max(16px,1em)}
 @media (min-width:1181px){.doca-muitas .aba{padding:0 11px;font-size:13.5px;gap:7px}.doca-muitas .aba.on{padding:0 13px}.doca-muitas .aba-n{margin-left:4px}}
 @media (min-width:1181px) and (max-width:1420px){.doca-muitas .aba{padding:0 9px;font-size:13px;gap:6px}.doca-muitas .aba .ico{width:16px;height:16px}}
 @media (min-width:1181px) and (max-width:1270px){.doca-muitas .aba{padding:0 6px;font-size:12.5px;gap:5px}.doca-muitas .aba.on{padding:0 9px}}
+.quadro-acoes{flex-wrap:wrap;gap:6px;justify-content:flex-start}.quadro-acoes .bt{margin-right:0}.quadro-acoes .bt-ico{margin-left:auto}.quadro-acoes .bt-ico + .bt-ico{margin-left:0}
