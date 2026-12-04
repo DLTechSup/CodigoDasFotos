@@ -829,3 +829,8 @@ input,select,textarea{font-size:max(16px,1em)}
   .palco{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 }
 @media (max-width:860px){.doca-muitas .aba,.doca-muitas .aba.on{height:52px;font-size:9.5px;gap:2px}.doca-muitas .aba-nome{white-space:normal;line-height:1.05;text-align:center}.doca-muitas ~ .avisos,.avisos{bottom:calc(134px + env(safe-area-inset-bottom))}.palco{padding-bottom:calc(160px + env(safe-area-inset-bottom))}}
+/* seleção do histórico sempre visível (no celular não existe "passar o mouse") */
+.quadro-marca{opacity:1;box-shadow:var(--sombra)}
+@media (min-width:1181px){.doca-muitas .aba{padding:0 11px;font-size:13.5px;gap:7px}.doca-muitas .aba.on{padding:0 13px}.doca-muitas .aba-n{margin-left:4px}}
+@media (min-width:1181px) and (max-width:1420px){.doca-muitas .aba{padding:0 9px;font-size:13px;gap:6px}.doca-muitas .aba .ico{width:16px;height:16px}}
+@media (min-width:1181px) and (max-width:1270px){.doca-muitas .aba{padding:0 6px;font-size:12.5px;gap:5px}.doca-muitas .aba.on{padding:0 9px}}

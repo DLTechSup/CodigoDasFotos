@@ -369,7 +369,7 @@
   var codTxt = (i2) => [i2.codigo, i2.codigo2 && `brilhante ${i2.codigo2}`].filter(Boolean).join(" \xB7 ");
   var pendencia = (i2) => atrasada(i2) || faltaFoto(i2) && !temCod(i2) && ["rascunho", "pendente", "naosei"].includes(i2.status);
   var tipoPend = (i2) => i2.status === "feito" ? "" : faltaFoto(i2) ? temCod(i2) ? "f" : "fc" : atrasada(i2) ? "c" : "";
-  var faltaCor = (i2) => i2.status === "feito" && !!(i2.faltaCor || "").trim();
+  var faltaCor = (i2) => !!(i2.faltaCor || "").trim();
   var valorTxt = (i2) => (i2.valores || []).filter(Boolean).map((v2) => /R\$/.test(v2) ? v2 : "R$ " + v2).join(" \xB7 ");
   var norm = (s2) => (s2 || "").toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   var bate = (i2, q2) => !q2 || norm([i2.marca, i2.ref, i2.codigo, i2.codigo2, i2.nota, i2.obs].join(" ")).includes(norm(q2));
@@ -1495,8 +1495,8 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     return abrir("Lista de fotos pendentes", `${itens.length} refer\xEAncias${filtro ? " \xB7 " + filtro : ""}`, corpo || "<p>Nenhuma refer\xEAncia neste filtro.</p>");
   }
   function relatorioCores(itens) {
-    const corpo = porMarca(itens).map((g2) => `<h2>${esc(g2.marca)} \xB7 ${g2.itens.length}</h2><table><tr><th></th><th>Refer\xEAncia</th><th>C\xF3digo</th><th>O que falta</th><th>No site desde</th></tr>${g2.itens.map((i2) => `<tr><td class="f">${mini(i2)}</td><td><b>${esc(i2.ref)}</b></td><td>${cods(i2) || "\u2014"}</td><td class="falta">${esc(i2.faltaCor || "")}</td><td>${dia(i2.feitoEm || i2.respondidoEm)}</td></tr>`).join("")}</table>`).join("");
-    return abrir("Produtos no site com cores faltando", `${itens.length} ${itens.length === 1 ? "produto" : "produtos"} \xB7 j\xE1 publicados, aguardando as fotos das cores que faltam`, corpo || "<p>Nenhum produto com cor faltando.</p>");
+    const corpo = porMarca(itens).map((g2) => `<h2>${esc(g2.marca)} \xB7 ${g2.itens.length}</h2><table><tr><th></th><th>Refer\xEAncia</th><th>C\xF3digo</th><th>O que falta</th><th>Situa\xE7\xE3o</th></tr>${g2.itens.map((i2) => `<tr><td class="f">${mini(i2)}</td><td><b>${esc(i2.ref)}</b></td><td>${cods(i2) || "\u2014"}</td><td class="falta">${esc(i2.faltaCor || "")}</td><td>${i2.status === "feito" ? "No site desde " + dia(i2.feitoEm || i2.respondidoEm) : "Ainda n\xE3o publicado"}</td></tr>`).join("")}</table>`).join("");
+    return abrir("Produtos com observa\xE7\xE3o \u2014 o que falta", `${itens.length} ${itens.length === 1 ? "produto" : "produtos"} \xB7 falta o que est\xE1 anotado em cada um`, corpo || "<p>Nenhum produto com observa\xE7\xE3o.</p>");
   }
   function relatorioCodigos(itens, titulo = "C\xF3digos preenchidos") {
     const corpo = porMarca(itens).map((g2) => `<h2>${esc(g2.marca)} \xB7 ${g2.itens.length}</h2><table><tr><th></th><th>Refer\xEAncia</th><th>C\xF3digo</th><th>C\xF3digo recebido</th><th>No site</th><th>Observa\xE7\xE3o</th></tr>${g2.itens.map((i2) => `<tr><td class="f">${mini(i2)}</td><td><b>${esc(i2.ref)}</b></td><td>${cods(i2) || "\u2014"}</td><td>${dia(i2.respondidoEm)}</td><td>${i2.feitoEm ? dia(i2.feitoEm) + " " + hora(i2.feitoEm) : "\u2014"}</td><td>${esc(i2.obs || "")}</td></tr>`).join("")}</table>`).join("");
@@ -1535,23 +1535,17 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     store.mudar(i2.id, { enviadoAtacado: false });
   }
   async function marcarCores(i2) {
-    const feito = i2.status === "feito";
     const r2 = await ui.perguntar({
-      titulo: feito ? "Quais cores faltam?" : "J\xE1 est\xE1 no site, mas faltam cores?",
-      texto: `${i2.marca} \xB7 ${i2.ref}${feito ? "" : " \u2014 vai para o hist\xF3rico como publicado e fica guardado em \u201CFaltam cores\u201D."}`,
-      confirmar: feito ? "Salvar" : "Concluir com cores faltando",
-      campos: [{ nome: "falta", rotulo: "O que falta (cores ou fotos de alguma cor)", valor: i2.faltaCor || "", dica: "Ex.: faltam as fotos da cor caramelo e da preta" }]
+      titulo: "O que falta neste produto?",
+      texto: `${i2.marca} \xB7 ${i2.ref} \u2014 fica separado em \u201CCom observa\xE7\xE3o\u201D${i2.status === "feito" ? "" : " e continua aqui para voc\xEA fazer"}.`,
+      confirmar: "Salvar observa\xE7\xE3o",
+      campos: [{ nome: "falta", rotulo: "O que falta (cores, fotos de uma cor, outra coisa)", valor: i2.faltaCor || "", dica: "Ex.: faltam as fotos da cor caramelo e da preta" }]
     });
     if (!r2) return;
     const txt = (r2.falta || "").trim();
-    if (!txt) return ui.aviso("Escreva quais cores faltam para o produto ficar guardado.", "erro");
-    if (feito) {
-      store.mudar(i2.id, { faltaCor: txt, faltaCorEm: i2.faltaCorEm || Date.now() });
-      ui.aviso("Anotado em \u201CFaltam cores\u201D");
-    } else {
-      store.mudar(i2.id, { status: "feito", feitoEm: Date.now(), enviadoSite: true, enviadoAtacado: true, visto: true, faltaCor: txt, faltaCorEm: Date.now() });
-      ui.aviso(`${i2.marca} ${i2.ref} conclu\xEDdo e guardado em \u201CFaltam cores\u201D`);
-    }
+    if (!txt) return ui.aviso("Escreva o que falta para o produto ficar separado.", "erro");
+    store.mudar(i2.id, { faltaCor: txt, faltaCorEm: i2.faltaCorEm || Date.now() });
+    ui.aviso("Guardado em \u201CCom observa\xE7\xE3o\u201D");
   }
   async function excluir(itens, texto) {
     if (!itens.length) return false;
@@ -1873,13 +1867,14 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
               <button class="bt-ico" title="Corrigir código" aria-label="Corrigir código" onClick=${() => corrigirCodigo(i2)}><${Ico} n="lapis"/></button>
               <button class="bt-ico" title="Ampliar fotos" aria-label="Ampliar fotos" onClick=${() => ui.ampliar(i2.fotos, 0, `${i2.marca} ${i2.ref}`)}><${Ico} n="lupa"/></button></div>
             ${i2.obs && fe`<p class="cartao-obs cartao-obs-forte"><b>Observação do código:</b> ${i2.obs}</p>`}
+            ${faltaCor(i2) && fe`<button class="falta-cor" onClick=${() => marcarCores(i2)} title="Editar o que falta"><span><${Ico} n="cores" s=${18} w=${2}/></span><div><b>Falta</b><p>${i2.faltaCor}</p></div><${Ico} n="lapis" s=${15}/></button>`}
             <div class="cartao-campos"><${SelMotivo} item=${i2}/><${Nota} item=${i2} campo="notaPainel" dica="Sua observação"/></div>
           </div>
           <div class="cartao-acoes cartao-acoes-col">
             <${Caixa} ligado=${i2.enviadoSite} aoMudar=${(v2) => marcarSite(i2, v2)}>Enviado ao site</${Caixa}>
             <${Caixa} ligado=${i2.enviadoAtacado} aoMudar=${(v2) => marcarAtacado(i2, v2)}>Enviado ao Atacado</${Caixa}>
             <button class="bt bt-cheio" onClick=${() => concluir(i2)}><${Ico} n="check"/> Feito</button>
-            <button class="bt bt-liso bt-p" onClick=${() => marcarCores(i2)} title="Já está no site, mas ficou faltando alguma cor"><${Ico} n="cores" s=${16}/> Feito, mas faltam cores</button>
+            <button class=${cx("bt bt-p", faltaCor(i2) ? "bt-cor" : "bt-liso")} onClick=${() => marcarCores(i2)} title="Anota o que falta (uma cor, por exemplo). Não marca o produto como feito."><${Ico} n="cores" s=${16}/> ${faltaCor(i2) ? "Editar o que falta" : "Faltam cores"}</button>
           </div>
         </article>`)}</section>`)}
   </div>`;
@@ -1927,28 +1922,29 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
         </article>`)}</div>`}
   </div>`;
   }
-  function Cores() {
+  function Cores({ ir }) {
     const s2 = useStore();
     const [q2, setQ] = G(ui.buscaInicial || "");
     const base = s2.itens.filter(faltaCor).sort((a2, b2) => (a2.faltaCorEm || a2.feitoEm || 0) - (b2.faltaCorEm || b2.feitoEm || 0));
     const lista = base.filter((i2) => bate(i2, q2) || q2 && (i2.faltaCor || "").toLowerCase().includes(q2.toLowerCase()));
     const chegou = async (i2) => {
-      if (!await ui.perguntar({ titulo: "As cores que faltavam j\xE1 est\xE3o no site?", texto: `${i2.marca} \xB7 ${i2.ref} \u2014 \u201C${i2.faltaCor}\u201D. O produto sai desta lista e continua no hist\xF3rico.`, confirmar: "Sim, est\xE1 completo" })) return;
+      if (!await ui.perguntar({ titulo: "O que faltava j\xE1 foi resolvido?", texto: `${i2.marca} \xB7 ${i2.ref} \u2014 \u201C${i2.faltaCor}\u201D. O produto sai desta lista${i2.status === "feito" ? " e continua no hist\xF3rico" : " e continua em C\xF3digos recebidos"}.`, confirmar: "Sim, est\xE1 completo" })) return;
       const antes = i2.faltaCor;
       store.mudar(i2.id, { faltaCor: "", faltaCorEm: null });
       ui.aviso(`${i2.marca} ${i2.ref} est\xE1 completo`, "ok", { rotulo: "Desfazer", fn: () => store.mudar(i2.id, { faltaCor: antes, faltaCorEm: Date.now() }) });
     };
-    return fe`<div class="tela"><${Cab} titulo="No site, faltam cores" texto="Produtos que você já publicou, mas ficou faltando alguma cor. Use o relatório para mostrar o que falta.">
+    return fe`<div class="tela"><${Cab} titulo="Com observação" texto="Produtos em que ficou faltando alguma coisa (uma cor, por exemplo), já feitos ou não. Use o relatório para pedir à loja o que falta.">
+      <button class="bt bt-contorno" onClick=${() => ir("hist")}><${Ico} n="mais"/> Escolher produtos já feitos</button>
       <button class="bt bt-cheio" disabled=${!lista.length} onClick=${() => popup(relatorioCores(lista))}><${Ico} n="imprimir"/> Relatório do que falta</button></${Cab}>
     <div class="barra"><${Busca} q=${q2} setQ=${setQ} dica="Buscar marca, referência ou cor"/></div>
-    ${!lista.length ? fe`<${Vazio} icone="cores" titulo=${base.length ? "Nada encontrado" : "Nenhum produto com cor faltando"} texto=${base.length ? "Tente outra busca." : "Para guardar um aqui, use \u201CFeito, mas faltam cores\u201D em C\xF3digos recebidos, ou o bot\xE3o de gota em Feitos hoje e no Hist\xF3rico."}/>` : porMarca(lista).map((g2) => fe`<section class="grupo grupo-cores" key=${g2.marca}><h2 class="grupo-nome">${g2.marca}<span class="fila-qt">${g2.itens.length}</span></h2>
+    ${!lista.length ? fe`<${Vazio} icone="cores" titulo=${base.length ? "Nada encontrado" : "Nenhum produto com observa\xE7\xE3o"} texto=${base.length ? "Tente outra busca." : "Para separar um produto aqui: em C\xF3digos recebidos use \u201CFaltam cores\u201D; ou no Hist\xF3rico marque v\xE1rios produtos e clique em \u201CColocar observa\xE7\xE3o\u201D."}/>` : porMarca(lista).map((g2) => fe`<section class="grupo grupo-cores" key=${g2.marca}><h2 class="grupo-nome">${g2.marca}<span class="fila-qt">${g2.itens.length}</span></h2>
         ${g2.itens.map((i2, k2) => fe`<article class="cartao" key=${i2.id} style=${`--k:${Math.min(k2, 10)}`}>
           <${Miniatura} item=${i2} editavel/>
           <div class="cartao-meio">
-            <div class="cartao-linha"><${CopiaRef} item=${i2}/><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/><span class="cartao-quando">no site desde ${ehHoje(i2.feitoEm) ? "hoje" : dia(i2.feitoEm || i2.respondidoEm)}</span></div>
+            <div class="cartao-linha"><${CopiaRef} item=${i2}/><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/>${i2.status === "feito" ? fe`<${Selo} tom="ok">no site desde ${ehHoje(i2.feitoEm) ? "hoje" : dia(i2.feitoEm || i2.respondidoEm)}</${Selo}>` : fe`<${Selo} tom="alerta">ainda não feito</${Selo}>`}</div>
             <button class="falta-cor" onClick=${() => marcarCores(i2)} title="Editar o que falta"><span><${Ico} n="cores" s=${18} w=${2}/></span><div><b>Falta</b><p>${i2.faltaCor}</p></div><${Ico} n="lapis" s=${15}/></button>
           </div>
-          <div class="cartao-acoes"><button class="bt bt-contorno bt-p" onClick=${() => chegou(i2)}><${Ico} n="check" s=${16}/> Cores completas</button></div>
+          <div class="cartao-acoes"><button class="bt bt-contorno bt-p" onClick=${() => chegou(i2)}><${Ico} n="check" s=${16}/> Resolvido</button></div>
         </article>`)}</section>`)}
   </div>`;
   }
@@ -1971,20 +1967,35 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
           <div class="quadro-txt"><small>${i2.marca} · ${hora(i2.feitoEm)}</small><b>${i2.ref}</b><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/></div>
           <div class="quadro-caixas"><${Caixa} ligado=${i2.enviadoSite} aoMudar=${(v2) => store.mudar(i2.id, { enviadoSite: v2 })}>Site</${Caixa}><${Caixa} ligado=${i2.enviadoAtacado} aoMudar=${(v2) => store.mudar(i2.id, { enviadoAtacado: v2 })}>Atacado</${Caixa}></div>
           ${faltaCor(i2) && fe`<p class="quadro-falta"><${Ico} n="cores" s=${14}/> ${i2.faltaCor}</p>`}
-          <div class="quadro-acoes"><button class=${cx("bt-ico", faltaCor(i2) && "bt-ico-cor")} title=${faltaCor(i2) ? "Editar as cores que faltam" : "Marcar que faltam cores"} aria-label="Faltam cores" onClick=${() => marcarCores(i2)}><${Ico} n="cores"/></button>
+          <div class="quadro-acoes"><button class=${cx("bt-ico", faltaCor(i2) && "bt-ico-cor")} title=${faltaCor(i2) ? "Editar a observa\xE7\xE3o do que falta" : "Colocar observa\xE7\xE3o do que falta"} aria-label="Observação do que falta" onClick=${() => marcarCores(i2)}><${Ico} n="cores"/></button>
             <button class="bt-ico" title="Baixar fotos" aria-label="Baixar fotos" onClick=${() => baixarFotos(i2)}><${Ico} n="baixar"/></button>
             <button class="bt-ico" title="Restaurar para Códigos recebidos" aria-label="Restaurar" onClick=${() => restaurar(i2)}><${Ico} n="desfazer"/></button>
             <button class="bt-ico bt-ico-perigo" title="Apagar" aria-label="Apagar" onClick=${() => excluir([i2])}><${Ico} n="lixo"/></button></div>
         </article>`)}</div>`}
   </div>`;
   }
-  function Historico2() {
+  function Historico2({ ir }) {
     const s2 = useStore();
     const [modo, setModo] = G(pref.ler("hist-modo", "catalogo")), [q2, setQ] = G(ui.buscaInicial || ""), [marca, setMarca] = G(""), [limite, setLimite] = G(36), [marcados, setMarcados] = G(/* @__PURE__ */ new Set());
     const quando = (i2) => i2.feitoEm || i2.respondidoEm || 0;
     const base = Y(() => s2.itens.filter((i2) => i2.status === "feito" || i2.enviadoSite || i2.enviadoAtacado).sort((a2, b2) => quando(b2) - quando(a2)), [s2.itens]);
     const marcas = Y(() => [...new Set(base.map((i2) => i2.marca))].sort(), [base]);
     const lista = base.filter((i2) => bate(i2, q2) && (!marca || i2.marca === marca));
+    const observarVarios = async () => {
+      const alvo = lista.filter((i2) => marcados.has(i2.id));
+      const r2 = await ui.perguntar({
+        titulo: `Observa\xE7\xE3o para ${alvo.length} ${alvo.length === 1 ? "produto" : "produtos"}`,
+        texto: alvo.slice(0, 6).map((i2) => `${i2.marca} ${i2.ref}`).join(", ") + (alvo.length > 6 ? "\u2026" : "") + ". A mesma observa\xE7\xE3o vale para todos; depois d\xE1 para editar cada um.",
+        confirmar: "Salvar e separar",
+        campos: [{ nome: "falta", rotulo: "O que falta (cores, fotos de uma cor, outra coisa)", dica: "Ex.: faltam as fotos da cor caramelo" }]
+      });
+      if (!r2) return;
+      const txt = (r2.falta || "").trim();
+      if (!txt) return ui.aviso("Escreva o que falta para os produtos ficarem separados.", "erro");
+      store.mudarVarios(alvo.map((i2) => i2.id), { faltaCor: txt, faltaCorEm: Date.now() });
+      setMarcados(/* @__PURE__ */ new Set());
+      ui.aviso(`${alvo.length} ${alvo.length === 1 ? "produto separado" : "produtos separados"} em \u201CCom observa\xE7\xE3o\u201D`, "ok", { rotulo: "Ver", fn: () => ir("cores") });
+    };
     const alternar = (id) => {
       const n2 = new Set(marcados);
       n2.has(id) ? n2.delete(id) : n2.add(id);
@@ -2003,7 +2014,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
         return { ...r2, total, fim };
       });
     }, [lista, s2.fins]);
-    return fe`<div class="tela"><${Cab} titulo="Histórico" texto=${`${base.length} ${base.length === 1 ? "produto j\xE1 conclu\xEDdo" : "produtos j\xE1 conclu\xEDdos"}.`}>
+    return fe`<div class="tela"><${Cab} titulo="Histórico" texto=${`${base.length} ${base.length === 1 ? "produto j\xE1 conclu\xEDdo" : "produtos j\xE1 conclu\xEDdos"}. Marque os produtos para colocar uma observa\xE7\xE3o do que falta.`}>
       <button class="bt bt-contorno" disabled=${!lista.length} onClick=${() => popup(relatorioCodigos(lista, "Hist\xF3rico de c\xF3digos"))}><${Ico} n="imprimir"/> Imprimir relatório</button>
       <button class="bt bt-contorno" disabled=${!lista.length} onClick=${() => popup(catalogo(lista))}><${Ico} n="grade"/> Catálogo com fotos</button></${Cab}>
     <div class="barra">
@@ -2013,6 +2024,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     }}>${r2}</button>`)}</div>
       <${Busca} q=${q2} setQ=${setQ}/>
       <select class="sel" value=${marca} onChange=${(e2) => setMarca(e2.target.value)} aria-label="Marca"><option value="">Todas as marcas</option>${marcas.map((m2) => fe`<option value=${m2}>${m2}</option>`)}</select>
+      ${marcados.size > 0 && fe`<button class="bt bt-cheio" onClick=${observarVarios}><${Ico} n="cores"/> Colocar observação em ${marcados.size}</button>`}
       ${marcados.size > 0 && fe`<button class="bt bt-perigo" onClick=${async () => await excluir(lista.filter((i2) => marcados.has(i2.id)), "Elas saem do hist\xF3rico e n\xE3o podem ser recuperadas.") && setMarcados(/* @__PURE__ */ new Set())}><${Ico} n="lixo"/> Apagar ${marcados.size}</button>`}
     </div>
     ${!lista.length ? fe`<${Vazio} icone="historico" titulo=${base.length ? "Nada encontrado" : "O hist\xF3rico est\xE1 vazio"} texto=${base.length ? "Mude a busca ou a marca." : "Os produtos conclu\xEDdos ficam guardados aqui."}/>` : modo === "catalogo" ? fe`
@@ -2021,7 +2033,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
           <span class="quadro-marca"><${Caixa} ligado=${marcados.has(i2.id)} aoMudar=${() => alternar(i2.id)}/></span>
           <div class="quadro-txt"><small>${i2.marca} · ${dia(quando(i2))}</small><b>${i2.ref}</b><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/></div>
           ${faltaCor(i2) && fe`<p class="quadro-falta"><${Ico} n="cores" s=${14}/> ${i2.faltaCor}</p>`}
-          ${i2.status === "feito" && fe`<div class="quadro-acoes"><button class=${cx("bt bt-liso bt-p", faltaCor(i2) && "bt-cor")} onClick=${() => marcarCores(i2)}><${Ico} n="cores" s=${15}/> ${faltaCor(i2) ? "Editar cores que faltam" : "Faltam cores"}</button></div>`}
+          ${fe`<div class="quadro-acoes"><button class=${cx("bt bt-liso bt-p", faltaCor(i2) && "bt-cor")} onClick=${() => marcarCores(i2)}><${Ico} n="cores" s=${15}/> ${faltaCor(i2) ? "Editar observa\xE7\xE3o" : "Colocar observa\xE7\xE3o"}</button></div>`}
         </article>`)}</div>
         ${lista.length > limite && fe`<button class="bt bt-contorno bt-centro" onClick=${() => setLimite(limite + 36)}>Carregar mais (${lista.length - limite} restantes)</button>`}` : remessas.map((r2) => fe`<section class="remessa" key=${r2.k}>
           <header><div><h2>${r2.lista ? `Fotos adicionadas em ${r2.data}` : `Cadastros de ${r2.data}`}</h2>
@@ -2121,7 +2133,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     </div></div>`;
   }
   function Painel({ tela, ir }) {
-    return { novo: fe`<${Novo} ir=${ir}/>`, espera: fe`<${Espera} key="e"/>`, codigos: fe`<${Codigos} key="c"/>`, semfoto: fe`<${Pendencias} key="sf" tipo="semfoto" ir=${ir}/>`, pend: fe`<${Pendencias} key="p" tipo="pend" ir=${ir}/>`, lembretes: fe`<${Lembretes}/>`, cores: fe`<${Cores} key="co"/>`, hoje: fe`<${Hoje}/>`, hist: fe`<${Historico2} key="h"/>`, config: fe`<${Config}/>` }[tela];
+    return { novo: fe`<${Novo} ir=${ir}/>`, espera: fe`<${Espera} key="e"/>`, codigos: fe`<${Codigos} key="c"/>`, semfoto: fe`<${Pendencias} key="sf" tipo="semfoto" ir=${ir}/>`, pend: fe`<${Pendencias} key="p" tipo="pend" ir=${ir}/>`, lembretes: fe`<${Lembretes}/>`, cores: fe`<${Cores} key="co" ir=${ir}/>`, hoje: fe`<${Hoje}/>`, hist: fe`<${Historico2} key="h" ir=${ir}/>`, config: fe`<${Config}/>` }[tela];
   }
 
   // entrega/CodigoDasFotos/src/app.js
@@ -2395,7 +2407,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
       { id: "semfoto", rotulo: "Faltam s\xF3 as fotos", curto: "Faltam fotos", ico: "foto", n: n2.semFotoP, alerta: n2.semFotoP > 0 },
       { id: "pend", rotulo: "Pend\xEAncias", ico: "alerta", n: n2.pendP, alerta: n2.pendP > 0 },
       { id: "lembretes", rotulo: "Lembretes do Atacado", curto: "Atacado", ico: "sino", n: n2.lembretes },
-      { id: "cores", rotulo: "No site, faltam cores", curto: "Faltam cores", ico: "cores", n: n2.cores },
+      { id: "cores", rotulo: "Com observa\xE7\xE3o", curto: "Com observa\xE7\xE3o", ico: "cores", n: n2.cores, alerta: n2.cores > 0 },
       { id: "hoje", rotulo: "Feitos hoje", curto: "Hoje", ico: "check", n: n2.hoje },
       { id: "hist", rotulo: "Hist\xF3rico", ico: "historico" },
       { id: "config", rotulo: "Configura\xE7\xF5es", curto: "Ajustes", ico: "engrenagem", fora: true }
@@ -2412,7 +2424,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
       if (!ehItem) return ir(alvo);
       const i2 = alvo;
       ui.buscaInicial = i2.ref;
-      const destino = area === "escritorio" ? i2.status === "pendente" || i2.status === "naosei" ? faltaFoto(i2) ? "pend" : "espera" : "semfoto" : i2.status === "feito" ? faltaCor(i2) ? "cores" : "hist" : faltaFoto(i2) ? temCod(i2) ? "semfoto" : "pend" : i2.status === "respondido" ? i2.enviadoSite && !i2.enviadoAtacado ? "lembretes" : "codigos" : "espera";
+      const destino = area === "escritorio" ? i2.status === "pendente" || i2.status === "naosei" ? faltaFoto(i2) ? "pend" : "espera" : "semfoto" : faltaCor(i2) ? "cores" : i2.status === "feito" ? "hist" : faltaFoto(i2) ? temCod(i2) ? "semfoto" : "pend" : i2.status === "respondido" ? i2.enviadoSite && !i2.enviadoAtacado ? "lembretes" : "codigos" : "espera";
       transicao(() => (area === "escritorio" ? setTelaE : setTelaP)(destino));
     };
     const escolher = (a2) => transicao(() => {
