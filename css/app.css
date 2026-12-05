@@ -835,3 +835,10 @@ input,select,textarea{font-size:max(16px,1em)}
 @media (min-width:1181px) and (max-width:1420px){.doca-muitas .aba{padding:0 9px;font-size:13px;gap:6px}.doca-muitas .aba .ico{width:16px;height:16px}}
 @media (min-width:1181px) and (max-width:1270px){.doca-muitas .aba{padding:0 6px;font-size:12.5px;gap:5px}.doca-muitas .aba.on{padding:0 9px}}
 .quadro-acoes{flex-wrap:wrap;gap:6px;justify-content:flex-start}.quadro-acoes .bt{margin-right:0}.quadro-acoes .bt-ico{margin-left:auto}.quadro-acoes .bt-ico + .bt-ico{margin-left:0}
+
+/* ---------- observações: a minha e, abaixo, a de quem enviou o código ---------- */
+.recados{display:flex;flex-direction:column;gap:6px}
+.recado-linha{padding:9px 13px;border-radius:12px;border-left:4px solid var(--azul);background:var(--azul-fraco)}
+.recado-linha b{display:block;font-size:12px;font-weight:700;color:var(--tinta2);margin-bottom:1px}
+.recado-linha p{font-size:15px;font-weight:600;line-height:1.35;color:var(--tinta);overflow-wrap:anywhere}
+.recado-dele{border-left-color:var(--amarelo);background:var(--amarelo-fundo);margin-left:18px}

@@ -1639,6 +1639,10 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     J(() => setV(item[campo] || ""), [item.id, item[campo]]);
     return fe`<input class="entrada entrada-p" placeholder=${dica} value=${v2} onInput=${(e2) => setV(e2.target.value)} onBlur=${() => v2 !== (item[campo] || "") && store.mudar(item.id, { [campo]: v2 })} onKeyDown=${(e2) => e2.key === "Enter" && e2.target.blur()}/>`;
   }
+  var Recados = ({ item }) => item.nota || item.obs ? fe`<div class="recados">
+  ${item.nota && fe`<div class="recado-linha recado-meu"><b>Você escreveu</b><p>${item.nota}</p></div>`}
+  ${item.obs && fe`<div class="recado-linha recado-dele"><b>Resposta de quem enviou o código</b><p>${item.obs}</p></div>`}
+</div>` : null;
   var Caixa = ({ ligado, aoMudar, children }) => fe`<label class=${cx("caixa", ligado && "on")}><input type="checkbox" checked=${!!ligado} onChange=${(e2) => aoMudar(e2.target.checked)}/><i><${Ico} n="check" s=${13} w=${2.6}/></i>${children}</label>`;
   var CopiaRef = ({ item }) => fe`<button class="ref-copia" title="Copiar referência" onClick=${async () => {
     await copiar(item.ref);
@@ -1872,7 +1876,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
             <div class="cartao-cod"><${Etiqueta} item=${i2} grande onCopiar=${() => ui.aviso("C\xF3digo copiado")}/>
               <button class="bt-ico" title="Corrigir código" aria-label="Corrigir código" onClick=${() => corrigirCodigo(i2)}><${Ico} n="lapis"/></button>
               <button class="bt-ico" title="Ampliar fotos" aria-label="Ampliar fotos" onClick=${() => ui.ampliar(i2.fotos, 0, `${i2.marca} ${i2.ref}`)}><${Ico} n="lupa"/></button></div>
-            ${i2.obs && fe`<p class="cartao-obs cartao-obs-forte"><b>Observação do código:</b> ${i2.obs}</p>`}
+            <${Recados} item=${i2}/>
             ${faltaCor(i2) && fe`<button class="falta-cor" onClick=${() => marcarCores(i2)} title="Editar o que falta"><span><${Ico} n="cores" s=${18} w=${2}/></span><div><b>Falta</b><p>${i2.faltaCor}</p></div><${Ico} n="lapis" s=${15}/></button>`}
             <div class="cartao-campos"><${SelMotivo} item=${i2}/><${Nota} item=${i2} campo="notaPainel" dica="Sua observação"/></div>
           </div>
@@ -1908,6 +1912,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
           <div class="cartao-meio">
             <div class="cartao-linha">${!soFoto && fe`<span class="cartao-marca">${i2.marca}</span>`}<${CopiaRef} item=${i2}/><${Selo} tom=${rotulo(i2)[1]}>${rotulo(i2)[0]}</${Selo}>${temCod(i2) && fe`<${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/>`}</div>
             ${atrasada(i2) && fe`<p class="cartao-obs">Enviado para preencher em ${dia(chegouEm(i2))} e ainda sem código.</p>`}
+            ${temCod(i2) && fe`<${Recados} item=${i2}/>`}
             <div class="cartao-campos"><${SelMotivo} item=${i2}/><${Nota} item=${i2} campo=${atrasada(i2) ? "nota" : "notaPainel"} dica=${atrasada(i2) ? "Observa\xE7\xE3o" : "Sua observa\xE7\xE3o"}/></div>
           </div>
           <div class="cartao-acoes">
@@ -1923,7 +1928,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     ${!lista.length ? fe`<${Vazio} icone="sino" titulo="Nenhum lembrete" texto="Quando você marcar um produto como enviado só ao site, ele fica guardado aqui."/>` : fe`<div class="grupo">${lista.map((i2, k2) => fe`<article class="cartao" key=${i2.id} style=${`--k:${k2}`}>
           <${Miniatura} item=${i2}/>
           <div class="cartao-meio"><div class="cartao-linha"><${CopiaRef} item=${i2}/><span class="cartao-valor">${i2.marca}</span><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/></div>
-            <p class="cartao-obs">No site desde ${ehHoje(i2.respondidoEm) ? "hoje" : dia(i2.respondidoEm)}. Falta o Atacado.</p></div>
+            <p class="cartao-obs">No site desde ${ehHoje(i2.respondidoEm) ? "hoje" : dia(i2.respondidoEm)}. Falta o Atacado.</p><${Recados} item=${i2}/></div>
           <div class="cartao-acoes"><button class="bt bt-cheio" onClick=${() => concluir(i2, { enviadoAtacado: true })}><${Ico} n="check"/> Enviado ao Atacado</button></div>
         </article>`)}</div>`}
   </div>`;
@@ -1949,6 +1954,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
           <div class="cartao-meio">
             <div class="cartao-linha"><${CopiaRef} item=${i2}/><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/>${i2.status === "feito" ? fe`<${Selo} tom="ok">no site desde ${ehHoje(i2.feitoEm) ? "hoje" : dia(i2.feitoEm || i2.respondidoEm)}</${Selo}>` : fe`<${Selo} tom="alerta">ainda não feito</${Selo}>`}</div>
             <button class="falta-cor" onClick=${() => marcarCores(i2)} title="Editar o que falta"><span><${Ico} n="cores" s=${18} w=${2}/></span><div><b>Falta</b><p>${i2.faltaCor}</p></div><${Ico} n="lapis" s=${15}/></button>
+            <${Recados} item=${i2}/>
           </div>
           <div class="cartao-acoes"><button class="bt bt-contorno bt-p" onClick=${() => chegou(i2)}><${Ico} n="check" s=${16}/> Resolvido</button></div>
         </article>`)}</section>`)}
