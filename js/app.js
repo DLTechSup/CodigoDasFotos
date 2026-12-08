@@ -1465,7 +1465,7 @@
   var esc = (s2) => String(s2 ?? "").replace(/[&<>"]/g, (c2) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c2]);
   var mini = (i2) => i2.fotos && i2.fotos[0] ? `<img class="mini" src="${esc(i2.fotos[0])}">` : '<span class="mini sem-mini"></span>';
   var cods = (i2) => (i2.codigo ? `<span class="cod">${esc(i2.codigo)}</span>` : "") + (i2.codigo2 ? ` <span class="cod cod2">brilhante ${esc(i2.codigo2)}</span>` : "");
-  var ROT = { rascunho: "Rascunho", pendente: "Aguardando c\xF3digo", naosei: "C\xF3digo n\xE3o encontrado", respondido: "C\xF3digo recebido", feito: "No site" };
+  var ROT = { observacao: "Com observa\xE7\xE3o", rascunho: "Rascunho", pendente: "Aguardando c\xF3digo", naosei: "C\xF3digo n\xE3o encontrado", respondido: "C\xF3digo recebido", feito: "No site" };
   var CSS = `
 *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font:13px/1.45 system-ui,"Segoe UI",Arial,sans-serif;color:#14161c;margin:0;padding:28px 32px}
 header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #14161c;padding-bottom:10px;margin-bottom:18px}
@@ -1495,7 +1495,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     return abrir("Lista de fotos pendentes", `${itens.length} refer\xEAncias${filtro ? " \xB7 " + filtro : ""}`, corpo || "<p>Nenhuma refer\xEAncia neste filtro.</p>");
   }
   function relatorioCores(itens) {
-    const corpo = porMarca(itens).map((g2) => `<h2>${esc(g2.marca)} \xB7 ${g2.itens.length}</h2><table><tr><th></th><th>Refer\xEAncia</th><th>C\xF3digo</th><th>O que falta</th><th>Situa\xE7\xE3o</th></tr>${g2.itens.map((i2) => `<tr><td class="f">${mini(i2)}</td><td><b>${esc(i2.ref)}</b></td><td>${cods(i2) || "\u2014"}</td><td class="falta">${esc(i2.faltaCor || "")}</td><td>${i2.status === "feito" ? "No site desde " + dia(i2.feitoEm || i2.respondidoEm) : "Ainda n\xE3o publicado"}</td></tr>`).join("")}</table>`).join("");
+    const corpo = porMarca(itens).map((g2) => `<h2>${esc(g2.marca)} \xB7 ${g2.itens.length}</h2><table><tr><th></th><th>Refer\xEAncia</th><th>C\xF3digo</th><th>O que falta</th><th>Situa\xE7\xE3o</th></tr>${g2.itens.map((i2) => `<tr><td class="f">${mini(i2)}</td><td><b>${esc(i2.ref)}</b></td><td>${cods(i2) || "\u2014"}</td><td class="falta">${esc(i2.faltaCor || "")}</td><td>${i2.status === "feito" ? "No site desde " + dia(i2.feitoEm || i2.respondidoEm) : i2.status === "observacao" ? "Aguardando o que falta" : "Ainda n\xE3o publicado"}</td></tr>`).join("")}</table>`).join("");
     return abrir("Produtos com observa\xE7\xE3o \u2014 o que falta", `${itens.length} ${itens.length === 1 ? "produto" : "produtos"} \xB7 falta o que est\xE1 anotado em cada um`, corpo || "<p>Nenhum produto com observa\xE7\xE3o.</p>");
   }
   function relatorioCodigos(itens, titulo = "C\xF3digos preenchidos") {
@@ -1938,6 +1938,29 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     const [q2, setQ] = G(ui.buscaInicial || "");
     const base = s2.itens.filter(faltaCor).sort((a2, b2) => (a2.faltaCorEm || a2.feitoEm || 0) - (b2.faltaCorEm || b2.feitoEm || 0));
     const lista = base.filter((i2) => bate(i2, q2) || q2 && (i2.faltaCor || "").toLowerCase().includes(q2.toLowerCase()));
+    const [aberto, setAberto] = G(false), [fotos, setFotos] = G([]), [marca, setMarca] = G(""), [ref, setRef] = G(""), [valor, setValor] = G(""), [falta, setFalta] = G(""), [lendo, setLendo] = G(false);
+    const arq = Q(null);
+    const marcas = [...new Set(s2.itens.map((i2) => i2.marca))].sort();
+    const incluir = async (e2) => {
+      e2.preventDefault();
+      if (!marca.trim() || !ref.trim()) return ui.aviso("Preencha a marca e a refer\xEAncia.", "erro");
+      if (!falta.trim()) return ui.aviso("Escreva a observa\xE7\xE3o: o que falta neste produto.", "erro");
+      const igual = s2.itens.find((i2) => i2.marca === marca.trim().toUpperCase() && i2.ref === ref.trim());
+      if (igual && !await ui.perguntar({ titulo: "Essa refer\xEAncia j\xE1 existe", texto: `${igual.marca} ${igual.ref} j\xE1 est\xE1 cadastrada. Incluir mesmo assim?`, confirmar: "Incluir mesmo assim" })) return;
+      const [novo] = s2.adicionar([{ marca, ref, valores: valor.split(";").map((v2) => v2.trim()).filter(Boolean), fotos, status: "observacao", origem: "avulso" }]);
+      store.mudar(novo.id, { faltaCor: falta.trim(), faltaCorEm: Date.now() });
+      ui.aviso(`${marca.toUpperCase()} ${ref} inclu\xEDdo em \u201CCom observa\xE7\xE3o\u201D`);
+      setFotos([]);
+      setRef("");
+      setValor("");
+      setFalta("");
+    };
+    const paraPreencher = async (i2) => {
+      if (!await ui.perguntar({ titulo: "A pend\xEAncia foi resolvida?", texto: `${i2.marca} \xB7 ${i2.ref} vai para \u201CFalta preencher\u201D, sem observa\xE7\xE3o e sem pend\xEAncia, como um produto que voc\xEA acabou de adicionar.`, confirmar: "Sim, mandar para preencher" })) return;
+      const agora = Date.now();
+      store.mudar(i2.id, { status: "pendente", faltaCor: "", faltaCorEm: null, nota: "", notaPainel: "", motivoFoto: "", obs: "", cadastradoEm: agora, enviadoEm: agora, data: hojeTxt(), visto: true });
+      ui.aviso(`${i2.marca} ${i2.ref} foi para Falta preencher`);
+    };
     const chegou = async (i2) => {
       if (!await ui.perguntar({ titulo: "O que faltava j\xE1 foi resolvido?", texto: `${i2.marca} \xB7 ${i2.ref} \u2014 \u201C${i2.faltaCor}\u201D. O produto sai desta lista${i2.status === "feito" ? " e continua no hist\xF3rico" : " e continua em C\xF3digos recebidos"}.`, confirmar: "Sim, est\xE1 completo" })) return;
       const antes = i2.faltaCor;
@@ -1945,18 +1968,41 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
       ui.aviso(`${i2.marca} ${i2.ref} est\xE1 completo`, "ok", { rotulo: "Desfazer", fn: () => store.mudar(i2.id, { faltaCor: antes, faltaCorEm: Date.now() }) });
     };
     return fe`<div class="tela"><${Cab} titulo="Com observação" texto="Produtos em que ficou faltando alguma coisa (uma cor, por exemplo), já feitos ou não. Use o relatório para pedir à loja o que falta.">
-      <button class="bt bt-contorno" onClick=${() => ir("hist")}><${Ico} n="mais"/> Escolher produtos já feitos</button>
-      <button class="bt bt-cheio" disabled=${!lista.length} onClick=${() => popup(relatorioCores(lista))}><${Ico} n="imprimir"/> Relatório do que falta</button></${Cab}>
+      <button class=${cx("bt", aberto ? "bt-liso" : "bt-cheio")} onClick=${() => setAberto(!aberto)}><${Ico} n=${aberto ? "x" : "mais"}/> ${aberto ? "Fechar" : "Incluir produto com observa\xE7\xE3o"}</button>
+      <button class="bt bt-contorno" onClick=${() => ir("hist")}><${Ico} n="historico"/> Escolher produtos já feitos</button>
+      <button class="bt bt-contorno" disabled=${!lista.length} onClick=${() => popup(relatorioCores(lista))}><${Ico} n="imprimir"/> Relatório do que falta</button></${Cab}>
+    ${aberto && fe`<form class="incluir" onSubmit=${incluir}>
+      <div class="incluir-fotos">
+        <input type="file" accept="image/*" multiple hidden ref=${arq} onChange=${async (e2) => {
+      setLendo(true);
+      const n2 = await s2.lerFotos(e2.target.files);
+      e2.target.value = "";
+      setFotos((f2) => [...f2, ...n2]);
+      setLendo(false);
+    }}/>
+        ${fotos.map((f2, k2) => fe`<div class="solta-foto" key=${k2} style=${`--k:${k2}`}><img src=${f2} alt=""/><button type="button" aria-label="Tirar foto" onClick=${() => setFotos(fotos.filter((_2, x2) => x2 !== k2))}><${Ico} n="x" s=${13} w=${2.4}/></button></div>`)}
+        <button type="button" class="incluir-mais" onClick=${() => arq.current.click()}><${Ico} n="foto" s=${22}/><span>${lendo ? "Preparando\u2026" : fotos.length ? "Mais fotos" : "Adicionar fotos"}</span></button>
+      </div>
+      <div class="incluir-campos">
+        <label class="campo"><span>Marca</span><input class="entrada" list="marcas-obs" value=${marca} placeholder="Ex.: MODARE" onInput=${(e2) => setMarca(e2.target.value)}/><datalist id="marcas-obs">${marcas.map((m2) => fe`<option value=${m2}/>`)}</datalist></label>
+        <label class="campo"><span>Referência</span><input class="entrada" value=${ref} placeholder="Ex.: 7232.102" onInput=${(e2) => setRef(e2.target.value)}/></label>
+        <label class="campo"><span>Valor (opcional)</span><input class="entrada" inputmode="decimal" value=${valor} placeholder="0,00" onInput=${(e2) => setValor(e2.target.value)}/></label>
+        <label class="campo campo-largo"><span>Observação: o que falta</span><input class="entrada" value=${falta} placeholder="Ex.: faltam as fotos da cor caramelo" onInput=${(e2) => setFalta(e2.target.value)}/></label>
+      </div>
+      <div class="incluir-pe"><small>Fica só nesta tela, até você clicar em “Falta preencher”.</small><button class="bt bt-cheio" data-ima><${Ico} n="mais"/> Incluir</button></div>
+    </form>`}
     <div class="barra"><${Busca} q=${q2} setQ=${setQ} dica="Buscar marca, referência ou cor"/></div>
-    ${!lista.length ? fe`<${Vazio} icone="cores" titulo=${base.length ? "Nada encontrado" : "Nenhum produto com observa\xE7\xE3o"} texto=${base.length ? "Tente outra busca." : "Para separar um produto aqui: em C\xF3digos recebidos use \u201CFaltam cores\u201D; ou no Hist\xF3rico marque v\xE1rios produtos e clique em \u201CColocar observa\xE7\xE3o\u201D."}/>` : porMarca(lista).map((g2) => fe`<section class="grupo grupo-cores" key=${g2.marca}><h2 class="grupo-nome">${g2.marca}<span class="fila-qt">${g2.itens.length}</span></h2>
+    ${!lista.length ? fe`<${Vazio} icone="cores" titulo=${base.length ? "Nada encontrado" : "Nenhum produto com observa\xE7\xE3o"} texto=${base.length ? "Tente outra busca." : "Use \u201CIncluir produto com observa\xE7\xE3o\u201D para cadastrar um aqui; ou marque \u201CFaltam cores\u201D em C\xF3digos recebidos; ou selecione v\xE1rios no Hist\xF3rico."}/>` : porMarca(lista).map((g2) => fe`<section class="grupo grupo-cores" key=${g2.marca}><h2 class="grupo-nome">${g2.marca}<span class="fila-qt">${g2.itens.length}</span></h2>
         ${g2.itens.map((i2, k2) => fe`<article class="cartao" key=${i2.id} style=${`--k:${Math.min(k2, 10)}`}>
           <${Miniatura} item=${i2} editavel/>
           <div class="cartao-meio">
-            <div class="cartao-linha"><${CopiaRef} item=${i2}/><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/>${i2.status === "feito" ? fe`<${Selo} tom="ok">no site desde ${ehHoje(i2.feitoEm) ? "hoje" : dia(i2.feitoEm || i2.respondidoEm)}</${Selo}>` : fe`<${Selo} tom="alerta">ainda não feito</${Selo}>`}</div>
+            <div class="cartao-linha"><${CopiaRef} item=${i2}/><${Etiqueta} item=${i2} onCopiar=${() => ui.aviso("C\xF3digo copiado")}/>${i2.status === "observacao" ? fe`<${Selo} tom="azul">só observação</${Selo}>` : i2.status === "feito" ? fe`<${Selo} tom="ok">no site desde ${ehHoje(i2.feitoEm) ? "hoje" : dia(i2.feitoEm || i2.respondidoEm)}</${Selo}>` : fe`<${Selo} tom="alerta">ainda não feito</${Selo}>`}</div>
             <button class="falta-cor" onClick=${() => marcarCores(i2)} title="Editar o que falta"><span><${Ico} n="cores" s=${18} w=${2}/></span><div><b>Falta</b><p>${i2.faltaCor}</p></div><${Ico} n="lapis" s=${15}/></button>
             <${Recados} item=${i2}/>
           </div>
-          <div class="cartao-acoes"><button class="bt bt-contorno bt-p" onClick=${() => chegou(i2)}><${Ico} n="check" s=${16}/> Resolvido</button></div>
+          <div class="cartao-acoes">${i2.status === "observacao" ? fe`<button class="bt bt-cheio bt-p" onClick=${() => paraPreencher(i2)} title="A pendência foi resolvida: manda para preencher o código, sem observação"><${Ico} n="enviar" s=${16}/> Falta preencher</button>
+                <button class="bt-ico" title="Editar marca, referência e valor" aria-label="Editar" onClick=${() => editar(i2)}><${Ico} n="lapis"/></button>
+                <button class="bt-ico bt-ico-perigo" title="Excluir" aria-label="Excluir" onClick=${() => excluir([i2])}><${Ico} n="lixo"/></button>` : fe`<button class="bt bt-contorno bt-p" onClick=${() => chegou(i2)}><${Ico} n="check" s=${16}/> Resolvido</button>`}</div>
         </article>`)}</section>`)}
   </div>`;
   }
@@ -2299,7 +2345,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
         ${!linhas.length && fe`<p class="paleta-nada">Nada encontrado para “${q2}”.</p>`}</div>
     </div></div>`;
   }
-  var ROTULO_STATUS = { rascunho: "Rascunho", pendente: "Aguardando c\xF3digo", naosei: "C\xF3digo n\xE3o encontrado", respondido: "C\xF3digo recebido", feito: "No site" };
+  var ROTULO_STATUS = { observacao: "Com observa\xE7\xE3o", rascunho: "Rascunho", pendente: "Aguardando c\xF3digo", naosei: "C\xF3digo n\xE3o encontrado", respondido: "C\xF3digo recebido", feito: "No site" };
   function useTema() {
     const [tema, setTema] = G(() => pref.ler("tema", matchMedia("(prefers-color-scheme: dark)").matches ? "escuro" : "claro"));
     J(() => {

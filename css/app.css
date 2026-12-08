@@ -842,3 +842,14 @@ input,select,textarea{font-size:max(16px,1em)}
 .recado-linha b{display:block;font-size:12px;font-weight:700;color:var(--tinta2);margin-bottom:1px}
 .recado-linha p{font-size:15px;font-weight:600;line-height:1.35;color:var(--tinta);overflow-wrap:anywhere}
 .recado-dele{border-left-color:var(--amarelo);background:var(--amarelo-fundo);margin-left:18px}
+
+/* ---------- incluir produto direto em "Com observação" ---------- */
+.incluir{background:var(--papel);border-radius:var(--r-g);box-shadow:var(--sombra);padding:18px;margin-bottom:18px;display:flex;flex-direction:column;gap:14px;border:2px solid var(--azul);animation:sobe .4s var(--suave) both}
+.incluir-fotos{display:flex;flex-wrap:wrap;gap:10px}
+.incluir-fotos .solta-foto{width:104px;height:88px}
+.incluir-mais{width:128px;height:88px;border-radius:14px;border:2px dashed var(--tinta3);display:grid;place-content:center;justify-items:center;gap:4px;color:var(--tinta2);font-size:13px;font-weight:600;transition:border-color .2s,color .2s,transform .35s var(--mola)}
+.incluir-mais:hover{border-color:var(--azul);color:var(--azul-txt);transform:translateY(-2px)}
+.incluir-campos{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:12px}
+.incluir-pe{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.incluir-pe small{color:var(--tinta2);font-size:13.5px}
+@media (max-width:860px){.incluir-campos{grid-template-columns:1fr}.incluir-pe .bt{width:100%}.incluir{padding:14px}}
