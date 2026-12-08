@@ -1938,8 +1938,14 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     const [q2, setQ] = G(ui.buscaInicial || "");
     const base = s2.itens.filter(faltaCor).sort((a2, b2) => (a2.faltaCorEm || a2.feitoEm || 0) - (b2.faltaCorEm || b2.feitoEm || 0));
     const lista = base.filter((i2) => bate(i2, q2) || q2 && (i2.faltaCor || "").toLowerCase().includes(q2.toLowerCase()));
-    const [aberto, setAberto] = G(false), [fotos, setFotos] = G([]), [marca, setMarca] = G(""), [ref, setRef] = G(""), [valor, setValor] = G(""), [falta, setFalta] = G(""), [lendo, setLendo] = G(false);
+    const [aberto, setAberto] = G(false), [fotos, setFotos] = G([]), [marca, setMarca] = G(""), [ref, setRef] = G(""), [valor, setValor] = G(""), [falta, setFalta] = G(""), [lendo, setLendo] = G(false), [sobre, setSobre] = G(false);
     const arq = Q(null);
+    const receber = async (arquivos) => {
+      setLendo(true);
+      const n2 = await s2.lerFotos(arquivos);
+      setFotos((f2) => [...f2, ...n2]);
+      setLendo(false);
+    };
     const marcas = [...new Set(s2.itens.map((i2) => i2.marca))].sort();
     const incluir = async (e2) => {
       e2.preventDefault();
@@ -1971,17 +1977,25 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
       <button class=${cx("bt", aberto ? "bt-liso" : "bt-cheio")} onClick=${() => setAberto(!aberto)}><${Ico} n=${aberto ? "x" : "mais"}/> ${aberto ? "Fechar" : "Incluir produto com observa\xE7\xE3o"}</button>
       <button class="bt bt-contorno" onClick=${() => ir("hist")}><${Ico} n="historico"/> Escolher produtos já feitos</button>
       <button class="bt bt-contorno" disabled=${!lista.length} onClick=${() => popup(relatorioCores(lista))}><${Ico} n="imprimir"/> Relatório do que falta</button></${Cab}>
-    ${aberto && fe`<form class="incluir" onSubmit=${incluir}>
+    ${aberto && fe`<form class=${cx("incluir", sobre && "incluir-solta")} onSubmit=${incluir}
+        onDragOver=${(e2) => {
+      e2.preventDefault();
+      setSobre(true);
+    }} onDragLeave=${(e2) => {
+      if (!e2.currentTarget.contains(e2.relatedTarget)) setSobre(false);
+    }} onDrop=${(e2) => {
+      e2.preventDefault();
+      setSobre(false);
+      receber(e2.dataTransfer.files);
+    }}>
       <div class="incluir-fotos">
-        <input type="file" accept="image/*" multiple hidden ref=${arq} onChange=${async (e2) => {
-      setLendo(true);
-      const n2 = await s2.lerFotos(e2.target.files);
+        <input type="file" accept="image/*" multiple hidden ref=${arq} onChange=${(e2) => {
+      receber(e2.target.files);
       e2.target.value = "";
-      setFotos((f2) => [...f2, ...n2]);
-      setLendo(false);
     }}/>
         ${fotos.map((f2, k2) => fe`<div class="solta-foto" key=${k2} style=${`--k:${k2}`}><img src=${f2} alt=""/><button type="button" aria-label="Tirar foto" onClick=${() => setFotos(fotos.filter((_2, x2) => x2 !== k2))}><${Ico} n="x" s=${13} w=${2.4}/></button></div>`)}
-        <button type="button" class="incluir-mais" onClick=${() => arq.current.click()}><${Ico} n="foto" s=${22}/><span>${lendo ? "Preparando\u2026" : fotos.length ? "Mais fotos" : "Adicionar fotos"}</span></button>
+        <button type="button" class="incluir-mais" onClick=${() => arq.current.click()}><${Ico} n="foto" s=${22}/><span>${lendo ? "Preparando\u2026" : sobre ? "Solte aqui" : fotos.length ? "Mais fotos" : "Arraste ou clique"}</span></button>
+        ${!fotos.length && fe`<p class="incluir-dica">Arraste as fotos para cá, igual ao cadastro de produto novo, ou clique para escolher.</p>`}
       </div>
       <div class="incluir-campos">
         <label class="campo"><span>Marca</span><input class="entrada" list="marcas-obs" value=${marca} placeholder="Ex.: MODARE" onInput=${(e2) => setMarca(e2.target.value)}/><datalist id="marcas-obs">${marcas.map((m2) => fe`<option value=${m2}/>`)}</datalist></label>

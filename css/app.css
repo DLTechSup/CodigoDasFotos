@@ -853,3 +853,6 @@ input,select,textarea{font-size:max(16px,1em)}
 .incluir-pe{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .incluir-pe small{color:var(--tinta2);font-size:13.5px}
 @media (max-width:860px){.incluir-campos{grid-template-columns:1fr}.incluir-pe .bt{width:100%}.incluir{padding:14px}}
+.incluir-solta{background:var(--azul-fraco);border-style:dashed;transform:scale(1.006)}
+.incluir-solta .incluir-mais{border-color:var(--azul);color:var(--azul-txt)}
+.incluir-fotos{align-items:center}.incluir-dica{color:var(--tinta2);font-size:13.5px;max-width:34ch}
