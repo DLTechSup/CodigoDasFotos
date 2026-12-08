@@ -1476,6 +1476,21 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
 .falta{font-weight:700;font-size:14px;background:#fff4c7;border-left:4px solid #ff6a1a}
 .mini{width:54px;height:54px;object-fit:cover;border-radius:6px;display:block;background:#eef0f4;border:1px solid #dfe2e8}td.f{width:66px;padding-right:4px}td{vertical-align:middle}
 .logo{font:italic 900 19px/1 'Arial Black',Arial,sans-serif;letter-spacing:-.03em;color:#111}.logo i{color:#e0161b}
+.obs-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:10px}
+.obs-item{border:1.5px solid #cfd4dd;border-radius:14px;overflow:hidden;break-inside:avoid;background:#fff;display:flex;flex-direction:column}
+.obs-item img,.obs-sem{width:100%;aspect-ratio:4/3;object-fit:contain;background:#eef0f4;display:block}
+.obs-sem{display:grid;place-items:center;color:#858b9b;font-weight:600}
+.obs-txt{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px}
+.obs-txt small{color:#5b6170;font-size:13px;font-weight:700;letter-spacing:.03em}
+.obs-txt>b{font-size:26px;line-height:1.1;letter-spacing:-.02em}
+.obs-cod{margin:2px 0 0}.obs-cod .cod{font-size:17px}
+.obs-marca{align-self:flex-start;background:#14161c;color:#fff;font-size:12.5px;font-weight:700;letter-spacing:.04em;padding:3px 9px;border-radius:5px;margin-bottom:4px}
+.obs-falta{display:flex;align-items:center;gap:11px;margin-top:8px;padding:10px 12px 10px 10px;border-radius:12px;background:#fff4c7;border-left:6px solid #ff6a1a;font-size:17px;font-weight:700;line-height:1.3}
+.obs-falta i{width:38px;height:38px;border-radius:50%;background:#ff6a1a;color:#14161c;display:grid;place-items:center;flex:none}
+.obs-falta span{display:block;font-size:11.5px;font-weight:700;color:#9a4a10;letter-spacing:.04em;text-transform:uppercase;margin-bottom:2px}
+.obs-sit{font-weight:500!important;letter-spacing:0!important;margin-top:6px}
+@media screen and (max-width:640px){body{padding:66px 14px 24px!important}header{flex-direction:column;align-items:flex-start;gap:8px}header p{text-align:left}h1{font-size:21px}.obs-grade{grid-template-columns:1fr}.obs-txt>b{font-size:28px}.obs-falta{font-size:18px}.botao{left:14px;right:14px;top:12px;text-align:center}table{font-size:12px}td,th{padding:5px 4px}}
+@media print{.obs-grade{grid-template-columns:1fr 1fr;gap:12px}.obs-item img,.obs-sem{aspect-ratio:3/2}}
 .grade{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;break-after:page}.grade:last-child{break-after:auto}
 .item{border:1px solid #dfe2e8;border-radius:8px;overflow:hidden;break-inside:avoid}.item img,.item .sem{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#eef0f4}
 .item div.t{padding:8px 10px}.item b{font-size:15px}.item small{display:block;color:#5b6170}
@@ -1484,7 +1499,7 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
   function abrir(titulo, sub, corpo) {
     const w2 = window.open("", "_blank");
     if (!w2) return false;
-    w2.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${esc(titulo)}</title><style>${CSS}</style></head><body>
+    w2.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(titulo)}</title><style>${CSS}</style></head><body>
     <button class="botao" onclick="print()">Imprimir ou salvar em PDF</button>
     <header><h1>${esc(titulo)}</h1><p><span class="logo"><b>Cal\xE7ados</b> <i>24h</i></span><br>${esc(sub)} \xB7 gerado em ${dia(Date.now())} \xE0s ${hora(Date.now())}</p></header>${corpo}</body></html>`);
     w2.document.close();
@@ -1495,8 +1510,14 @@ th{font-size:11px;color:#5b6170;font-weight:600}tr{break-inside:avoid}.cod2{back
     return abrir("Lista de fotos pendentes", `${itens.length} refer\xEAncias${filtro ? " \xB7 " + filtro : ""}`, corpo || "<p>Nenhuma refer\xEAncia neste filtro.</p>");
   }
   function relatorioCores(itens) {
-    const corpo = porMarca(itens).map((g2) => `<h2>${esc(g2.marca)} \xB7 ${g2.itens.length}</h2><table><tr><th></th><th>Refer\xEAncia</th><th>C\xF3digo</th><th>O que falta</th><th>Situa\xE7\xE3o</th></tr>${g2.itens.map((i2) => `<tr><td class="f">${mini(i2)}</td><td><b>${esc(i2.ref)}</b></td><td>${cods(i2) || "\u2014"}</td><td class="falta">${esc(i2.faltaCor || "")}</td><td>${i2.status === "feito" ? "No site desde " + dia(i2.feitoEm || i2.respondidoEm) : i2.status === "observacao" ? "Aguardando o que falta" : "Ainda n\xE3o publicado"}</td></tr>`).join("")}</table>`).join("");
-    return abrir("Produtos com observa\xE7\xE3o \u2014 o que falta", `${itens.length} ${itens.length === 1 ? "produto" : "produtos"} \xB7 falta o que est\xE1 anotado em cada um`, corpo || "<p>Nenhum produto com observa\xE7\xE3o.</p>");
+    const sit = (i2) => i2.status === "feito" ? "No site desde " + dia(i2.feitoEm || i2.respondidoEm) : i2.status === "observacao" ? "Aguardando o que falta" : "Ainda n\xE3o publicado";
+    const gota = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3c2.8 3.2 4.8 5.6 4.8 8a4.8 4.8 0 0 1-9.6 0c0-2.4 2-4.8 4.8-8Z"/></svg>';
+    const corpo = `<div class="obs-grade">${porMarca(itens).flatMap((g2) => g2.itens).map((i2) => `<div class="obs-item">
+      ${i2.fotos && i2.fotos[0] ? `<img src="${esc(i2.fotos[0])}" alt="">` : '<div class="obs-sem">sem foto</div>'}
+      <div class="obs-txt"><span class="obs-marca">${esc(i2.marca)}</span><b>${esc(i2.ref)}</b>${cods(i2) ? `<p class="obs-cod">${cods(i2)}</p>` : ""}
+        <div class="obs-falta"><i>${gota}</i><div><span>Falta</span>${esc(i2.faltaCor || "")}</div></div><small class="obs-sit">${esc(sit(i2))}</small></div>
+    </div>`).join("")}</div>`;
+    return abrir("O que falta nos produtos", `${itens.length} ${itens.length === 1 ? "produto" : "produtos"} com observa\xE7\xE3o`, corpo || "<p>Nenhum produto com observa\xE7\xE3o.</p>");
   }
   function relatorioCodigos(itens, titulo = "C\xF3digos preenchidos") {
     const corpo = porMarca(itens).map((g2) => `<h2>${esc(g2.marca)} \xB7 ${g2.itens.length}</h2><table><tr><th></th><th>Refer\xEAncia</th><th>C\xF3digo</th><th>C\xF3digo recebido</th><th>No site</th><th>Observa\xE7\xE3o</th></tr>${g2.itens.map((i2) => `<tr><td class="f">${mini(i2)}</td><td><b>${esc(i2.ref)}</b></td><td>${cods(i2) || "\u2014"}</td><td>${dia(i2.respondidoEm)}</td><td>${i2.feitoEm ? dia(i2.feitoEm) + " " + hora(i2.feitoEm) : "\u2014"}</td><td>${esc(i2.obs || "")}</td></tr>`).join("")}</table>`).join("");
